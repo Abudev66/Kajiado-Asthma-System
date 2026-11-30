@@ -2,6 +2,7 @@ import streamlit as st
 import datetime
 import pandas as pd
 import plotly.express as px
+from zoneinfo import ZoneInfo  # Built-in timezone module (Python 3.9+)
 from backend import LOCATION_DATA, fetch_live_telemetry, calculate_asthma_risk
 
 st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="centered")
@@ -78,8 +79,12 @@ def render_dynamic_telemetry_grid(config, community_name):
     st.markdown("### 📊 Live Parameter Analytical Trends")
     st.markdown("Interactive timelines capturing environmental patterns across standard 6-hour intervals:")
     
-    # Generating actual coordinate time steps
-    time_slots = [(datetime.datetime.now() - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
+    # Define East African Time Zone
+    eat_tz = ZoneInfo("Africa/Nairobi")
+    now_eat = datetime.datetime.now(eat_tz)
+    
+    # Generating actual coordinate time steps using correct EAT time
+    time_slots = [(now_eat - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
     
     # Constructing baseline datasets with subtle curve variances
     temp_trend = [live_metrics['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
@@ -116,7 +121,9 @@ def render_dynamic_telemetry_grid(config, community_name):
     st.plotly_chart(fig, use_container_width=True)
 
     st.write("---")
-    current_time = datetime.datetime.now().strftime("%I:%M:%S %p")
+    
+    # Generate current synchronized time using correct EAT calculations
+    current_time = now_eat.strftime("%I:%M:%S %p")
     st.caption(f"🔄 Automated loop active. Last synchronized background update completed at: {current_time} EAT")
 
 # Execute our isolated automatic refreshing component block
