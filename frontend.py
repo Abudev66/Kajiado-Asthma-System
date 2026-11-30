@@ -25,12 +25,11 @@ with st.sidebar:
     st.write("---")
 
 # This isolated code block updates automatically every 15 minutes (900 seconds)
-# Adding 'st.rerun' inside the click state handles immediate manual trigger fetches seamlessly
 @st.fragment(run_every=900)
 def render_dynamic_telemetry_grid(config, community_name):
     
     # --------------------------------------------------------------------------
-    # REAL-WORLD UPGRADE: ACTIVE SIDEBAR INTERFACE HOOK
+    # ACTIVE SIDEBAR INTERFACE HOOK
     # --------------------------------------------------------------------------
     with st.sidebar:
         if st.button("🔄 Fetch Live Localized Telemetry"):
@@ -40,13 +39,12 @@ def render_dynamic_telemetry_grid(config, community_name):
     live_metrics = fetch_live_telemetry(config)
     assessment = calculate_asthma_risk(live_metrics, config)
 
-    # FIXED: Clean text parsing instead of creating an unsanitized raw Python list
-    if " (" in community_name:
-        clean_town_name = community_name.split(" (")[0].strip()
+    # FIXED: Sanitized string filtering logic instead of producing raw lists
+    if " (" in str(community_name):
+        clean_town_name = str(community_name).split(" (")[0].strip()
     else:
         clean_town_name = str(community_name).strip("[]'()\"")
 
-    # Alternative safe backup fallback directly from configuration fields
     if not clean_town_name and "sub_county" in config:
         clean_town_name = config["sub_county"]
 
@@ -81,7 +79,7 @@ def render_dynamic_telemetry_grid(config, community_name):
     st.write("---")
     
     # --------------------------------------------------------------------------
-    # MODERN UPGRADE: INTERACTIVE PLOTLY TREND VISUALIZATIONS
+    # MODIFIED: PLOTLY DYNAMIC COLOR MATCHING BY ASSESSMENT
     # --------------------------------------------------------------------------
     st.markdown("### 📊 Live Parameter Analytical Trends")
     st.markdown("Interactive timelines capturing environmental patterns across standard 6-hour intervals:")
@@ -103,14 +101,16 @@ def render_dynamic_telemetry_grid(config, community_name):
         "Metric": ["Temperature (°C)"] * 6 + ["Relative Humidity (%)"] * 6
     })
     
-    # Creating a modern, split interactive Plotly chart with smooth line arcs
+    # FIXED: Chart colors match the warning status color dynamically
+    risk_theme_color = assessment['hex']
+    
     fig = px.line(
         chart_data, 
         x="Time Step", 
         y="Value", 
         color="Metric", 
         facet_col="Metric",
-        color_discrete_sequence=["#FF4B4B", "#0068C9"],
+        color_discrete_sequence=[risk_theme_color, risk_theme_color],
         markers=True
     )
     
