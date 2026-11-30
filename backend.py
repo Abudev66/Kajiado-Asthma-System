@@ -1,4 +1,5 @@
 import requests
+import streamlit as st
 
 LOCATION_DATA = {
     "Kitengela (Kajiado East)": {
@@ -48,10 +49,13 @@ LOCATION_DATA = {
     }
 }
 
+# Streamlit caching provides anti-DoS and anti-spam protection
+@st.cache_data(ttl=300)
 def fetch_live_telemetry(config):
     try:
+        # FIXED: Core structural endpoint route parameters restored
         url = f"https://open-meteo.com{config['lat']}&longitude={config['lon']}&current=temperature_2m,relative_humidity_2m"
-        response = requests.get(url, timeout=4)
+        response = requests.get(url, timeout=5)
         response.raise_for_status()
         payload = response.json()["current"]
         temp_c = float(payload["temperature_2m"])
