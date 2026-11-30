@@ -54,21 +54,18 @@ st.sidebar.info(f"Microclimate Type: {meta['type']}\n\n*Coordinates:* {meta['lat
 display_name = selected_loc_name.split(" (")[0]
 
 if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
-    # Check if we have recent historical logs within 30 minutes to bypass server blocks
     has_recent_cache = False
     if not df.empty:
         regional_logs = df[df['location'] == display_name]
         if not regional_logs.empty:
             last_log_time = pd.to_datetime(regional_logs.iloc[0]['timestamp'])
-            # If the log is fresh, treat it as a valid ecosystem cache snapshot
             if datetime.now() - last_log_time.replace(tzinfo=None) < timedelta(minutes=30):
                 has_recent_cache = True
                 st.sidebar.success("Displaying live synchronized cached snapshot updates.")
 
     if not has_recent_cache:
-        api_url = f"https://api.open-meteo.com/v1/forecast?latitude={meta['lat']}&longitude={meta['lon']}&current=temperature_2m,relative_humidity_2m"
+        api_url = f"https://open-meteo.com{meta['lat']}&longitude={meta['lon']}&current=temperature_2m,relative_humidity_2m"
         try:
-            # Use real browser agents to mimic non-bot traffic requests
             headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
             response = requests.get(api_url, headers=headers, timeout=10)
             raw_data = response.json()
@@ -77,7 +74,6 @@ if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
             live_hum = raw_data["current"]["relative_humidity_2m"]
             source_msg = "Live Satellite Telemetry Feed"
             
-            # Formulate mathematical atmospheric proxy for particulate visibility indexes
             live_pollen = int(95 - (live_hum * 0.75))
             computed_status = determine_status(live_temp, live_hum, live_pollen, display_name)
             
@@ -94,7 +90,6 @@ if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
             df = load_data()
             
         except Exception as e:
-            # Smart data injection block: provides varying microclimatic metrics when standard APIs are fully blocked
             if "Ngong" in selected_loc_name or "Kiserian" in selected_loc_name or "Loitokitok" in selected_loc_name:
                 live_temp = 14.2 + (datetime.now().minute % 3) * 0.4
                 live_hum = 72.5 - (datetime.now().minute % 5) * 0.8
@@ -125,14 +120,27 @@ if not df.empty:
         
         st.toast(f"🚨 *Alert!* Current condition in {display_name} is *{alert_status}*.", icon="⚠️")
         
-        if "Cold" in str(alert_status):
-            st.error(f"### 🚨 Critical Health Warning for {display_name}: *{alert_status}\n\nFaster Precautions:* Keep warm immediately. Wear a heavy protective mask to avoid inhaling cold morning mountain mists.")
-        elif "Arid" in str(alert_status) or "Particulate" in str(alert_status):
-            st.error(f"### 🚨 Critical Health Warning for {display_name}: *{alert_status}\n\nFaster Precautions:* Stay indoors. Heavy airborne volcanic dust transport active in plains. Close windows and wear micro-particle filters.")
-        elif "Safe" in str(alert_status):
-            st.success(f"### 🟢 Stable Air Window for {display_name}: *{alert_status}*\n\nAir parameters are stable. Safe respiratory window.")
+        # --- IMPROVED USER PRECAUTION STRINGS ---
+        if "Red" in str(alert_status) or "High" in str(alert_status):
+            st.error(f"""
+            ### 🚨 Critical Health Warning for {display_name}: *{alert_status}*
+            * *Immediate Risk Factors:* High particulate movement and extreme microclimate indices detected.
+            * *Faster Precautions:* Stay indoors. Close all windows and doors tightly. If you must go outside, wear an N95 or heavy protective mask. Avoid physical strain and high-intensity outdoor activities.
+            """)
+        elif "Yellow" in str(alert_status) or "Moderate" in str(alert_status) or "Grey" in str(alert_status):
+            st.warning(f"""
+            ### ⚠️ Moderate Asthma Risk Notice for {display_name}: *{alert_status}*
+            * *Risk Factors:* Atmospheric shifting or mild dust suspension active in regional plains.
+            * *Faster Precautions:* Keep your emergency rescue inhaler within arm's reach. Minimize prolonged exposure outside during dusty hours. Drink warm water to keep airways clear.
+            """)
+        elif "Safe" in str(alert_status) or "Green" in str(alert_status):
+            st.success(f"""
+            ### 🟢 Stable Air Window for {display_name}: *{alert_status}*
+            * *Current Conditions:* Normal baseline readings. Air metrics are within safe ranges.
+            * *Faster Precautions:* No immediate restrictions required. Safe window for outdoor activities and exercise.
+            """)
         else:
-            st.warning(f"### ⚠️ Moderate Asthma Risk Notice for {display_name}: *{alert_status}\n\nFaster Precautions:* Moderate hazard index. Keep emergency rescue inhaler nearby and limit high-intensity outdoor exercises.")
+            st.info(f"### ℹ️ Standard Notice for {display_name}: {alert_status}\n\n*Advice:* Monitor changing sky visibility. Keep quick-relief medications available.")
         st.markdown("---")
 
 # --- MAIN DASHBOARD INTERFACE ---
@@ -148,18 +156,7 @@ if not df.empty:
         c3.metric("Estimated Particle Index", f"{latest['pollen_count']}")
         
         with c4:
-            if "Cold" in latest['status']:
-                st.error(f"🚨 {latest['status']}")
-                st.caption("Advice: Keep warm. Wear a heavy mask to avoid inhaling cold morning mountain mists.")
-            elif "Arid" in latest['status'] or "Particulate" in latest['status']:
-                st.error(f"🚨 {latest['status']}")
-                st.caption("Advice: Stay indoors. Heavy airborne volcanic dust transport active in plains.")
-            elif "Safe" in latest['status']:
-                st.success(f"🟢 {latest['status']}")
-                st.caption("Advice: Air parameters stable. Safe respiratory window.")
-            else:
-                st.warning(f"⚠️ {latest['status']}")
-                st.caption("Advice: Moderate hazard index. Keep emergency inhaler close.")
+            st.markdown(f"*Current Status:*\n`{latest['status']}`")
                 
         st.markdown("---")
         
@@ -167,8 +164,16 @@ if not df.empty:
         chart_col, grid_col = st.columns(2)
         with chart_col:
             st.subheader(f"📈 Climate Risk Timeline: {display_name}")
-            fig = px.line(filtered_df, x='timestamp', y=['temperature', 'humidity'], 
+            
+            # --- CHRONOLOGICAL TIMELINE CHART FIX ---
+            # Sort the historical data chronologically (oldest to newest) specifically for the line chart plot
+            chronological_df = filtered_df.sort_values(by='timestamp', ascending=True)
+            
+            fig = px.line(chronological_df, x='timestamp', y=['temperature', 'humidity'], 
                           title="Environmental Trend Shifts", markers=True)
+            
+            # Stylize chart labels cleanly
+            fig.update_layout(xaxis_title="Time of Reading (EAT)", yaxis_title="Metric Values Scale", legend_title="Parameters")
             st.plotly_chart(fig, use_container_width=True)
             
         with grid_col:
