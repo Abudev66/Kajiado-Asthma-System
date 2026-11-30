@@ -156,4 +156,4 @@ if not df.empty:
     else:
         st.info(f"No database entries found for {display_name}. Click the button in the sidebar to run a localized telemetry query!")
 else:
-    st.info("The SQL database is currently empty."
+    st.info("The SQL database is currently empty.")
