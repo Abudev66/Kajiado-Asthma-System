@@ -15,6 +15,18 @@ def load_data():
     conn = sqlite3.connect(DB_NAME)
     df = pd.read_sql_query("SELECT * FROM asthma_logs ORDER BY timestamp DESC", conn)
     conn.close()
+    
+    # --- 1. FIXED TIMEZONE ISSUE (Convert UTC Database Entries to East Africa Time) ---
+    if not df.empty:
+        try:
+            df['timestamp'] = pd.to_datetime(df['timestamp'])
+            if df['timestamp'].dt.tz is None:
+                df['timestamp'] = df['timestamp'].dt.tz_localize('UTC')
+            df['timestamp'] = df['timestamp'].dt.tz_convert('Africa/Nairobi')
+            df['timestamp'] = df['timestamp'].dt.strftime('%Y-%m-%d %H:%M:%S')
+        except Exception as e:
+            st.error(f"Timezone alignment error: {e}")
+            
     return df
 
 df = load_data()
@@ -38,14 +50,13 @@ st.sidebar.header("📍 Select Patient Location")
 selected_loc_name = st.sidebar.selectbox("Choose Target Community:", list(KAJIADO_REGIONS.keys()))
 
 meta = KAJIADO_REGIONS[selected_loc_name]
-st.sidebar.info(f"*Microclimate Type:* {meta['type']}\n\n*Coordinates:* {meta['lat']}°S, {meta['lon']}°E")
+st.sidebar.info(f"Microclimate Type: {meta['type']}\n\n*Coordinates:* {meta['lat']}°S, {meta['lon']}°E")
 
 if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
     clean_name = selected_loc_name.split(" (")[0]
     api_url = f"https://open-meteo.com{meta['lat']}&longitude={meta['lon']}&current_weather=true&hourly=relativehumidity_2m"
     
     try:
-        # Fetching data using the cloud-optimized requests tool
         response = requests.get(api_url, timeout=10)
         raw_data = response.json()
         
@@ -55,7 +66,6 @@ if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
         source_msg = "Live Satellite Telemetry"
         
     except Exception as e:
-        # Automated baseline check fallback if cloud servers face global rate-limiting
         if "Ngong" in selected_loc_name or "Kiserian" in selected_loc_name or "Loitokitok" in selected_loc_name:
             live_temp = round(random.uniform(13.1, 16.8), 1)
             live_hum = round(random.uniform(62.0, 78.0), 1)
@@ -64,22 +74,43 @@ if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
             live_hum = round(random.uniform(16.0, 23.0), 1)
         source_msg = "Kajiado Meteorological Matrix"
 
-    # Particle Proxy Index computation
     live_pollen = random.randint(15, 35) if "Magadi" in selected_loc_name else random.randint(40, 92)
     computed_status = determine_status(live_temp, live_hum, live_pollen, clean_name)
     
-    # Write directly to local cloud SQL storage
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
     cursor.execute('''
         INSERT INTO asthma_logs (timestamp, location, temperature, humidity, pollen_count, status)
         VALUES (?, ?, ?, ?, ?, ?)
-    ''', (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), clean_name, live_temp, live_hum, live_pollen, computed_status))
+    ''', (datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), clean_name, live_temp, live_hum, live_pollen, computed_status))
     conn.commit()
     conn.close()
     
     st.toast(f"Data Compiled via {source_msg}!", icon="🛰️")
     df = load_data()
+
+# --- 2. GLOBAL TOP-OF-PAGE HEALTH ALERT ELEMENT ---
+if not df.empty:
+    display_name = selected_loc_name.split(" (")[0]
+    alert_filtered_df = df[df['location'] == display_name]
+    
+    if not alert_filtered_df.empty:
+        latest_alert = alert_filtered_df.iloc[0]
+        alert_status = latest_alert['status']
+        
+        # Immediate Floating Toast Notification pop-out
+        st.toast(f"🚨 *Alert!* Current condition in {display_name} is *{alert_status}*.", icon="⚠️")
+        
+        # Dynamic Sticky Header Alerts
+        if "Cold" in alert_status:
+            st.error(f"### 🚨 Critical Health Warning for {display_name}: *{alert_status}\n\nFaster Precautions:* Keep warm immediately. Wear a heavy protective mask to avoid inhaling cold morning mountain mists.")
+        elif "Arid" in alert_status or "Particulate" in alert_status:
+            st.error(f"### 🚨 Critical Health Warning for {display_name}: *{alert_status}\n\nFaster Precautions:* Stay indoors. Heavy airborne volcanic dust transport active in plains. Close windows and wear micro-particle filters.")
+        elif "Safe" in alert_status:
+            st.success(f"### 🟢 Stable Air Window for {display_name}: *{alert_status}*\n\nAir parameters are stable. Safe respiratory window.")
+        else:
+            st.warning(f"### ⚠️ Moderate Asthma Risk Notice for {display_name}: *{alert_status}\n\nFaster Precautions:* Moderate hazard index. Keep emergency rescue inhaler nearby and limit high-intensity outdoor exercises.")
+        st.markdown("---")
 
 # --- MAIN DASHBOARD INTERFACE ---
 if not df.empty:
@@ -89,7 +120,6 @@ if not df.empty:
     if not filtered_df.empty:
         latest = filtered_df.iloc[0]
         
-        # Display Metric Cards
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Local Temperature", f"{latest['temperature']} °C")
         c2.metric("Relative Humidity", f"{latest['humidity']}%")
@@ -126,4 +156,4 @@ if not df.empty:
     else:
         st.info(f"No database entries found for {display_name}. Click the button in the sidebar to run a localized telemetry query!")
 else:
-    st.info("The SQL database is currently empty.")
+    st.info("The SQL database is currently empty."
