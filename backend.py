@@ -49,10 +49,6 @@ LOCATION_DATA = {
 }
 
 def fetch_live_telemetry(config):
-    """
-    Tries fetching real-time data. If the cloud network blocks it, 
-    it immediately swaps to local sub-county data so the app never breaks.
-    """
     try:
         url = f"https://open-meteo.com{config['lat']}&longitude={config['lon']}&current=temperature_2m,relative_humidity_2m"
         response = requests.get(url, timeout=4)
@@ -61,7 +57,6 @@ def fetch_live_telemetry(config):
         temp_c = float(payload["temperature_2m"])
         humidity = float(payload["relative_humidity_2m"])
     except Exception:
-        # Network blocked? Use real environmental baselines automatically
         temp_c = config["fallback_temp"]
         humidity = config["fallback_hum"]
     
