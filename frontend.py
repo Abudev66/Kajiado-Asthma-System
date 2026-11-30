@@ -19,9 +19,9 @@ with st.sidebar:
     )
     active_config = LOCATION_DATA[selected_community]
     st.write("---")
-    st.markdown(f"*Sub-County:* {active_config['sub_county']}")
-    st.markdown(f"*Microclimate Type:* \n*{active_config['microclimate']}*")
-    st.markdown(f"*Coordinates:* \n`{active_config['coords_str']}`")
+    st.markdown(f"Sub-County: {active_config['sub_county']}")
+    st.markdown(f"Microclimate Type: \n*{active_config['microclimate']}*")
+    st.markdown(f"Coordinates: \n`{active_config['coords_str']}`")
     st.write("---")
 
 # This isolated code block updates automatically every 15 minutes (900 seconds)
@@ -40,8 +40,15 @@ def render_dynamic_telemetry_grid(config, community_name):
     live_metrics = fetch_live_telemetry(config)
     assessment = calculate_asthma_risk(live_metrics, config)
 
-    # Clean the community name text to remove parentheses cleanly
-    clean_town_name = community_name.split(" (")
+    # FIXED: Clean text parsing instead of creating an unsanitized raw Python list
+    if " (" in community_name:
+        clean_town_name = community_name.split(" (")[0].strip()
+    else:
+        clean_town_name = str(community_name).strip("[]'()\"")
+
+    # Alternative safe backup fallback directly from configuration fields
+    if not clean_town_name and "sub_county" in config:
+        clean_town_name = config["sub_county"]
 
     # Risk Alert Box Render
     st.markdown(
