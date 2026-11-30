@@ -59,7 +59,7 @@ st.sidebar.info(f"Microclimate Type: {meta['type']}\n\n*Coordinates:* {meta['lat
 display_name = selected_loc_name.split(" (")[0]
 
 if st.sidebar.button("📡 Fetch Live Localized Telemetry"):
-    api_url = f"https://open-meteo.com{meta['lat']}&longitude={meta['lon']}&current=temperature_2m,relative_humidity_2m"
+    api_url=f"https://open-meteo.com{meta['lat']}&longitude={meta['lon']}&current=temperature_2m,relative_humidity_2m"
     
     try:
         response = requests.get(api_url, timeout=10)
