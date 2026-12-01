@@ -24,15 +24,13 @@ with st.sidebar:
     st.markdown(f"Coordinates: \n`{active_config['coords_str']}`")
     st.write("---")
     
-    # FIXED: The button forces a clean refresh of the entire app's active variables
+    # FIXED: Restored complete dynamic loop execution alongside proper API cache clear
     if st.button("🔄 Fetch Live Localized Telemetry"):
         st.toast("Syncing data with remote environmental nodes...", icon="📡")
-        st.clear_cache()  # Clears cache to pull fresh real-time values from Open-Meteo
+        st.cache_data.clear()  # FIXED: Corrected syntax to clear backend cached values
         st.rerun()
 
-# --------------------------------------------------------------------------
-# FIXED: Logic runs outside fragment scope to allow responsive location updates
-# --------------------------------------------------------------------------
+# Fetch telemetry and calculate metrics based on the active selection
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
 
