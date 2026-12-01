@@ -34,7 +34,7 @@ with st.sidebar:
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
 
-# FIXED: Added [0] index to prevent list attribute crash during string strip
+# FIXED: Added explicit list indices [0] to protect against unexpected string attribute crashes
 if " (" in str(selected_community):
     clean_town_name = str(selected_community).split(" (")[0].strip()
 else:
@@ -132,11 +132,10 @@ st.markdown("Simultaneous telemetry compilation across all sub-county environmen
 
 summary_rows = []
 for display_name, config in LOCATION_DATA.items():
-    # Fetch data using backend helper
     loc_metrics = fetch_live_telemetry(config)
     loc_risk = calculate_asthma_risk(loc_metrics, config)
     
-    # FIXED: Added [0] index here as well for clean table data compilation
+    # FIXED: Handled the list index error here safely as well
     clean_name = display_name.split(" (")[0].strip() if " (" in display_name else display_name
     
     summary_rows.append({
