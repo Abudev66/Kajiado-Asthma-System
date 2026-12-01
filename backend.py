@@ -1,5 +1,5 @@
 import requests
-import streamlit as st  # This missing import caused the NameError crash
+import streamlit as st
 
 LOCATION_DATA = {
     "Kitengela (Kajiado East)": {
@@ -49,16 +49,21 @@ LOCATION_DATA = {
     }
 }
 
-@st.cache_data(ttl=300)
+@st.cache_data(ttl=60)
 def fetch_live_telemetry(config):
     try:
+        # Correct URL query parameter format
         url = f"https://open-meteo.com{config['lat']}&longitude={config['lon']}&current=temperature_2m,relative_humidity_2m"
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, timeout=7)
         response.raise_for_status()
+        
         payload = response.json()["current"]
         temp_c = float(payload["temperature_2m"])
         humidity = float(payload["relative_humidity_2m"])
-    except Exception:
+        
+    except Exception as e:
+        # PRINT THE EXACT NETWORK INTERNET ERROR TO STREAMLIT CLOUD LOGS
+        print(f"❌ WEATHER API CONNECTION FAILED: {str(e)}")
         temp_c = config["fallback_temp"]
         humidity = config["fallback_hum"]
     
