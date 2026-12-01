@@ -34,7 +34,7 @@ with st.sidebar:
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
 
-# Sanitized string filtering logic instead of producing raw lists
+# FIXED: Corrected string splitting syntax to avoid List AttributeError crashes
 if " (" in str(selected_community):
     clean_town_name = str(selected_community).split(" (")[0].strip()
 else:
@@ -125,7 +125,7 @@ st.plotly_chart(fig, use_container_width=True)
 st.write("---")
 
 # --------------------------------------------------------------------------
-# ADDED: ADMINISTRATIVE OVERVIEW TABLE (ALL 9 REGIONS)
+# ADMINISTRATIVE OVERVIEW TABLE (ALL 9 REGIONS)
 # --------------------------------------------------------------------------
 st.markdown("### 📋 Kajiado County Cross-Region Comparative Ledger")
 st.markdown("Simultaneous telemetry compilation across all sub-county environmental target nodes:")
@@ -136,7 +136,7 @@ for display_name, config in LOCATION_DATA.items():
     loc_metrics = fetch_live_telemetry(config)
     loc_risk = calculate_asthma_risk(loc_metrics, config)
     
-    # Strip parentheses out of names for clean table records
+    # Clean up name strings securely
     clean_name = display_name.split(" (")[0] if " (" in display_name else display_name
     
     summary_rows.append({
@@ -149,8 +149,6 @@ for display_name, config in LOCATION_DATA.items():
     })
 
 summary_df = pd.DataFrame(summary_rows)
-
-# Render clean markdown dataframe view 
 st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
 st.write("---")
