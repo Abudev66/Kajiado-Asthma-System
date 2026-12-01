@@ -34,7 +34,7 @@ with st.sidebar:
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
 
-# FIXED: Added explicit list indices [0] to protect against unexpected string attribute crashes
+# FIXED: Extracting index [0] from the split list before applying string strip
 if " (" in str(selected_community):
     clean_town_name = str(selected_community).split(" (")[0].strip()
 else:
@@ -135,7 +135,7 @@ for display_name, config in LOCATION_DATA.items():
     loc_metrics = fetch_live_telemetry(config)
     loc_risk = calculate_asthma_risk(loc_metrics, config)
     
-    # FIXED: Handled the list index error here safely as well
+    # FIXED: Extracting index [0] here as well to fix the table loop
     clean_name = display_name.split(" (")[0].strip() if " (" in display_name else display_name
     
     summary_rows.append({
