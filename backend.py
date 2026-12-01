@@ -1,108 +1,129 @@
+import requests
+
 LOCATION_DATA = {
-    "Lake Magadi": {
-        "sub_county": "Kajiado West",
-        "microclimate": "Hot saline lake basin, dusty and dry",
-        "coords_str": "-1.8667, 36.2833",
-        "lat": -1.8667,
-        "lon": 36.2833,
+    "Kitengela (Kajiado East)": {
+        "sub_county": "Kajiado East", "lat": -1.4800, "lon": 36.9600,
+        "coords_str": "-1.4800°S, 36.9600°E", "microclimate": "Urban Pollution Trap",
+        "fallback_temp": 23.6, "fallback_hum": 52
     },
-    "Kiserian": {
-        "sub_county": "Kajiado North",
-        "microclimate": "Cool highland, peri-urban dust",
-        "coords_str": "-1.4250, 36.6860",
-        "lat": -1.4250,
-        "lon": 36.6860,
+    "Lake Magadi (Kajiado West)": {
+        "sub_county": "Kajiado West", "lat": -1.9000, "lon": 36.2833,
+        "coords_str": "-1.9000°S, 36.2833°E", "microclimate": "Arid Alkaline Rift Basin",
+        "fallback_temp": 34.2, "fallback_hum": 29
     },
-    "Ngong Hills": {
-        "sub_county": "Kajiado North",
-        "microclimate": "Windy highland ridge, cold and dry",
-        "coords_str": "-1.3750, 36.6500",
-        "lat": -1.3750,
-        "lon": 36.6500,
+    "Shompole (Kajiado West)": {
+        "sub_county": "Kajiado West", "lat": -2.0833, "lon": 36.1167,
+        "coords_str": "-2.0833°S, 36.1167°E", "microclimate": "Arid Lowland Plains",
+        "fallback_temp": 32.0, "fallback_hum": 36
     },
-    "Mashuru": {
-        "sub_county": "Kajiado East",
-        "microclimate": "Semi-arid plains, hot and dusty",
-        "coords_str": "-2.0800, 36.9500",
-        "lat": -2.0800,
-        "lon": 36.9500,
+    "Mashuru (Kajiado East)": {
+        "sub_county": "Kajiado East", "lat": -2.1167, "lon": 37.1500,
+        "coords_str": "-2.1167°S, 37.1500°E", "microclimate": "Semi-Arid Bushland",
+        "fallback_temp": 25.1, "fallback_hum": 48
     },
-    "Loitokitok": {
-        "sub_county": "Kajiado South",
-        "microclimate": "Kilimanjaro foothills, cool and dry",
-        "coords_str": "-2.7300, 37.5100",
-        "lat": -2.7300,
-        "lon": 37.5100,
+    "Namanga (Kajiado Central)": {
+        "sub_county": "Kajiado Central", "lat": -2.5500, "lon": 36.7833,
+        "coords_str": "-2.5500°S, 36.7833°E", "microclimate": "Border Transit Zone / Mountain Rain Shadow",
+        "fallback_temp": 22.4, "fallback_hum": 55
     },
-    "Shompole": {
-        "sub_county": "Kajiado West",
-        "microclimate": "Hot lowland, very dry and dusty",
-        "coords_str": "-2.0500, 36.0500",
-        "lat": -2.0500,
-        "lon": 36.0500,
+    "Isinya (Kajiado Central)": {
+        "sub_county": "Kajiado Central", "lat": -1.6700, "lon": 36.8500,
+        "coords_str": "-1.6700°S, 36.8500°E", "microclimate": "Developing Industrial Corridor",
+        "fallback_temp": 24.0, "fallback_hum": 50
     },
-    "Kitengela": {
-        "sub_county": "Kajiado East",
-        "microclimate": "Urban peri-urban, traffic dust and pollution",
-        "coords_str": "-1.5100, 36.9500",
-        "lat": -1.5100,
-        "lon": 36.9500,
+    "Ngong Hills (Kajiado North)": {
+        "sub_county": "Kajiado North", "lat": -1.4167, "lon": 36.6333,
+        "coords_str": "-1.4167°S, 36.6333°E", "microclimate": "High Altitude Highlands / Cold Ridge",
+        "fallback_temp": 17.5, "fallback_hum": 78
     },
-    "Namanga": {
-        "sub_county": "Kajiado South",
-        "microclimate": "Border town, hot, dry and windy",
-        "coords_str": "-2.5500, 36.7900",
-        "lat": -2.5500,
-        "lon": 36.7900,
+    "Loitokitok (Kajiado South)": {
+        "sub_county": "Kajiado South", "lat": -2.7500, "lon": 37.5167,
+        "coords_str": "-2.7500°S, 37.5167°E", "microclimate": "Montane Slope Forest / Kilimanjaro Foothills",
+        "fallback_temp": 19.8, "fallback_hum": 64
     },
-    "Isinya": {
-        "sub_county": "Kajiado East",
-        "microclimate": "Semi-arid plains, dusty",
-        "coords_str": "-1.6700, 36.8500",
-        "lat": -1.6700,
-        "lon": 36.8500,
+    "Kiserian (Kajiado North)": {
+        "sub_county": "Kajiado North", "lat": -1.4250, "lon": 36.6860,
+        "coords_str": "-1.4250°S, 36.6860°E", "microclimate": "Cool Highland Peri-Urban",
+        "fallback_temp": 20.5, "fallback_hum": 62
     },
 }
 
-def fetch_live_telemetry(config):
-    # Demo telemetry based on location, replace with real API later
-    import random
-    base_temp = 28.0 if "Hot" in config["microclimate"] else 22.0
-    return {
-        "temperature": round(base_temp + random.uniform(-2, 2), 1),
-        "humidity": round(random.uniform(30, 65), 1),
-        "particle_index": round(random.uniform(40, 140), 1),
-    }
+def _temp_zone(temp_c):
+    if temp_c <= 10.0 or temp_c >= 29.4:
+        return 2  # Red
+    if 20.0 <= temp_c <= 22.0:
+        return 0  # Green
+    return 1  # Yellow
+
+def _humidity_zone(hum):
+    if hum >= 60 or hum < 30:
+        return 2  # Red
+    if 35 <= hum <= 50:
+        return 0  # Green
+    return 1  # Yellow
 
 def calculate_asthma_risk(metrics, config):
     temp = metrics["temperature"]
     hum = metrics["humidity"]
-    particle = metrics["particle_index"]
-    score = 0
-    if particle > 100:
-        score += 2
-    elif particle > 70:
-        score += 1
-    if hum < 35:
-        score += 1
-    if temp > 30:
-        score += 1
+    worst = max(_temp_zone(temp), _humidity_zone(hum))
 
-    if score >= 3:
+    if worst == 0:
         return {
-            "status": "HIGH RISK",
-            "hex": "#D32F2F",
-            "precautions": ["Stay indoors if possible", "Use inhaler as prescribed", "Avoid dusty areas", "Wear a mask outdoors"],
+            "status": "GREEN - PERFECT",
+            "hex": "#2E7D32",
+            "precautions": [
+                "Optimal: Airway tissue stays naturally hydrated",
+                "Minimal dust mite or mold activity",
+                "Safe for normal outdoor activity"
+            ]
         }
-    elif score == 2:
+    if worst == 1:
         return {
-            "status": "MODERATE RISK",
-            "hex": "#F57C00",
-            "precautions": ["Limit outdoor exercise", "Keep inhaler nearby", "Drink water"],
+            "status": "YELLOW - CAUTION",
+            "hex": "#F9A825",
+            "precautions": [
+                "Sub-optimal: Air is slightly dry or slightly damp",
+                "Sensitive individuals may have mild coughing or irritation",
+                "Keep inhaler nearby, limit long outdoor exercise"
+            ]
         }
-    else:
-        return {
-            "status": "LOW RISK",
-            "hex": "#388E3C",
-            "precautions": ["Air quality is okay", "Continue normal activities"],
+    return {
+        "status": "RED ALERT - BREACHED",
+        "hex": "#D32F2F",
+        "precautions": [
+            "High-Risk: Extreme thresholds can trigger bronchospasm",
+            "Stay indoors if possible",
+            "Use inhaler as prescribed, wear a mask outdoors"
+        ]
+    }
+
+def fetch_live_telemetry(config):
+    # Real weather from Open-Meteo, no API key needed
+    try:
+        url = "https://api.open-meteo.com/v1/forecast"
+        params = {
+            "latitude": config["lat"],
+            "longitude": config["lon"],
+            "current": "temperature_2m,relative_humidity_2m",
+            "timezone": "Africa/Nairobi"
         }
+        r = requests.get(url, params=params, timeout=8)
+        data = r.json()
+        current = data["current"]
+        temp = round(float(current["temperature_2m"]), 1)
+        hum = round(float(current["relative_humidity_2m"]), 1)
+        source = "Live"
+    except Exception:
+        temp = config["fallback_temp"]
+        hum = config["fallback_hum"]
+        source = "Fallback"
+
+    # Simple particle estimate from dryness and heat, stable for same weather
+    particle = round(45 + max(0, 35 - hum) * 1.2 + max(0, temp - 25) * 1.5, 1)
+
+    return {
+        "temperature": temp,
+        "humidity": hum,
+        "particle_index": particle,
+        "source": source
+    }
