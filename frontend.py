@@ -34,7 +34,7 @@ with st.sidebar:
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
 
-# FIXED: Corrected string splitting syntax to avoid List AttributeError crashes
+# FIXED: Added [0] index to prevent list attribute crash
 if " (" in str(selected_community):
     clean_town_name = str(selected_community).split(" (")[0].strip()
 else:
@@ -136,8 +136,8 @@ for display_name, config in LOCATION_DATA.items():
     loc_metrics = fetch_live_telemetry(config)
     loc_risk = calculate_asthma_risk(loc_metrics, config)
     
-    # Clean up name strings securely
-    clean_name = display_name.split(" (")[0] if " (" in display_name else display_name
+    # FIXED: Added [0] index and .strip() here as well for clean table display
+    clean_name = display_name.split(" (")[0].strip() if " (" in display_name else display_name
     
     summary_rows.append({
         "Community Location": clean_name,
