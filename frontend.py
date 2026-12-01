@@ -60,7 +60,7 @@ eat_tz = ZoneInfo("Africa/Nairobi")
 now_eat = datetime.datetime.now(eat_tz)
 time_slots = [(now_eat - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
 temp_trend = [live_metrics['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
-hum_trend = [live_metrics['humidity'] - (i * 1.2) + 3.0.0 for i in range(6)]
+hum_trend = [live_metrics['humidity'] - (i * 1.2) + 3.0 for i in range(6)]
 
 chart_data = pd.DataFrame({
     "Time Step": time_slots * 2,
