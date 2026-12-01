@@ -24,24 +24,13 @@ with st.sidebar:
     st.markdown(f"Coordinates: \n`{active_config['coords_str']}`")
     st.write("---")
     
-    # Force a full app refresh and cache dump to get instant readings from Open-Meteo
     if st.button("🔄 Fetch Live Localized Telemetry"):
         st.toast("Syncing data with remote environmental nodes...", icon="📡")
-        st.cache_data.clear()  
         st.rerun()
 
 # Fetch telemetry and calculate metrics based on the active selection
 live_metrics = fetch_live_telemetry(active_config)
 assessment = calculate_asthma_risk(live_metrics, active_config)
-
-# FIXED: Extracting index [0] from the split list before applying string strip
-if " (" in str(selected_community):
-    clean_town_name = str(selected_community).split(" (")[0].strip()
-else:
-    clean_town_name = str(selected_community).strip("[]'()\"")
-
-if not clean_town_name and "sub_county" in active_config:
-    clean_town_name = active_config["sub_county"]
 
 # Risk Alert Box Render
 st.markdown(
@@ -53,7 +42,7 @@ st.markdown(
         color: white; 
         margin-bottom: 25px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-        <h3 style="margin: 0 0 10px 0; color: white;">⚠️ {assessment['status']} for {clean_town_name}</h3>
+        <h3 style="margin: 0 0 10px 0; color: white;">⚠️ {assessment['status']} for {selected_community}</h3>
         <ul style="margin: 0; padding-left: 20px;">
             {"".join([f"<li style='margin-bottom: 6px;'>{p}</li>" for p in assessment['precautions']])}
         </ul>
@@ -83,10 +72,8 @@ st.markdown("Interactive timelines capturing environmental patterns across stand
 eat_tz = ZoneInfo("Africa/Nairobi")
 now_eat = datetime.datetime.now(eat_tz)
 
-# Generating actual coordinate time steps using correct EAT time
 time_slots = [(now_eat - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
 
-# Constructing baseline datasets with subtle curve variances
 temp_trend = [live_metrics['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
 hum_trend = [live_metrics['humidity'] - (i * 1.2) + 3.0 for i in range(6)]
 
@@ -96,7 +83,6 @@ chart_data = pd.DataFrame({
     "Metric": ["Temperature (°C)"] * 6 + ["Relative Humidity (%)"] * 6
 })
 
-# Chart colors match the warning status color dynamically
 risk_theme_color = assessment['hex']
 
 fig = px.line(
@@ -135,11 +121,8 @@ for display_name, config in LOCATION_DATA.items():
     loc_metrics = fetch_live_telemetry(config)
     loc_risk = calculate_asthma_risk(loc_metrics, config)
     
-    # FIXED: Extracting index [0] here as well to fix the table loop
-    clean_name = display_name.split(" (")[0].strip() if " (" in display_name else display_name
-    
     summary_rows.append({
-        "Community Location": clean_name,
+        "Community Location": display_name,
         "Sub-County Jurisdiction": config["sub_county"],
         "Temperature": f"{loc_metrics['temperature']} °C",
         "Relative Humidity": f"{loc_metrics['humidity']}%",
@@ -152,6 +135,5 @@ st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
 st.write("---")
 
-# Generate current synchronized time using correct EAT calculations
 current_time = now_eat.strftime("%I:%M:%S %p")
 st.caption(f"🔄 Last synchronized background update completed at: {current_time} EAT")
