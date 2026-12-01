@@ -7,6 +7,10 @@ from backend import LOCATION_DATA, fetch_live_telemetry, calculate_asthma_risk
 
 st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="centered")
 
+if 'LOCATION_DATA' not in globals() or not LOCATION_DATA:
+    st.error("Location data is not available.")
+    st.stop()
+
 st.markdown("## Kajiado County Regional Asthma Risk System")
 st.markdown("Real-time decentralized environmental warning system tracking distinct sub-county microclimates.")
 st.write("---")
