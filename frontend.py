@@ -24,10 +24,10 @@ with st.sidebar:
     st.markdown(f"Coordinates: \n`{active_config['coords_str']}`")
     st.write("---")
     
-    # FIXED: Restored complete dynamic loop execution alongside proper API cache clear
+    # Force a full app refresh and cache dump to get instant readings from Open-Meteo
     if st.button("🔄 Fetch Live Localized Telemetry"):
         st.toast("Syncing data with remote environmental nodes...", icon="📡")
-        st.cache_data.clear()  # FIXED: Corrected syntax to clear backend cached values
+        st.cache_data.clear()  
         st.rerun()
 
 # Fetch telemetry and calculate metrics based on the active selection
@@ -121,6 +121,37 @@ fig.update_xaxes(showgrid=False)
 fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
 
 st.plotly_chart(fig, use_container_width=True)
+
+st.write("---")
+
+# --------------------------------------------------------------------------
+# ADDED: ADMINISTRATIVE OVERVIEW TABLE (ALL 9 REGIONS)
+# --------------------------------------------------------------------------
+st.markdown("### 📋 Kajiado County Cross-Region Comparative Ledger")
+st.markdown("Simultaneous telemetry compilation across all sub-county environmental target nodes:")
+
+summary_rows = []
+for display_name, config in LOCATION_DATA.items():
+    # Fetch data using backend helper
+    loc_metrics = fetch_live_telemetry(config)
+    loc_risk = calculate_asthma_risk(loc_metrics, config)
+    
+    # Strip parentheses out of names for clean table records
+    clean_name = display_name.split(" (")[0] if " (" in display_name else display_name
+    
+    summary_rows.append({
+        "Community Location": clean_name,
+        "Sub-County Jurisdiction": config["sub_county"],
+        "Temperature": f"{loc_metrics['temperature']} °C",
+        "Relative Humidity": f"{loc_metrics['humidity']}%",
+        "Particle Index (Est)": loc_metrics['particle_index'],
+        "Clinical Risk Evaluation": loc_risk["status"]
+    })
+
+summary_df = pd.DataFrame(summary_rows)
+
+# Render clean markdown dataframe view 
+st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
 st.write("---")
 
