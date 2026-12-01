@@ -1,61 +1,108 @@
-import requests
-
-LOCATION_DATA = {...}  # Your location data dictionary
+LOCATION_DATA = {
+    "Lake Magadi": {
+        "sub_county": "Kajiado West",
+        "microclimate": "Hot saline lake basin, dusty and dry",
+        "coords_str": "-1.8667, 36.2833",
+        "lat": -1.8667,
+        "lon": 36.2833,
+    },
+    "Kiserian": {
+        "sub_county": "Kajiado North",
+        "microclimate": "Cool highland, peri-urban dust",
+        "coords_str": "-1.4250, 36.6860",
+        "lat": -1.4250,
+        "lon": 36.6860,
+    },
+    "Ngong Hills": {
+        "sub_county": "Kajiado North",
+        "microclimate": "Windy highland ridge, cold and dry",
+        "coords_str": "-1.3750, 36.6500",
+        "lat": -1.3750,
+        "lon": 36.6500,
+    },
+    "Mashuru": {
+        "sub_county": "Kajiado East",
+        "microclimate": "Semi-arid plains, hot and dusty",
+        "coords_str": "-2.0800, 36.9500",
+        "lat": -2.0800,
+        "lon": 36.9500,
+    },
+    "Loitokitok": {
+        "sub_county": "Kajiado South",
+        "microclimate": "Kilimanjaro foothills, cool and dry",
+        "coords_str": "-2.7300, 37.5100",
+        "lat": -2.7300,
+        "lon": 37.5100,
+    },
+    "Shompole": {
+        "sub_county": "Kajiado West",
+        "microclimate": "Hot lowland, very dry and dusty",
+        "coords_str": "-2.0500, 36.0500",
+        "lat": -2.0500,
+        "lon": 36.0500,
+    },
+    "Kitengela": {
+        "sub_county": "Kajiado East",
+        "microclimate": "Urban peri-urban, traffic dust and pollution",
+        "coords_str": "-1.5100, 36.9500",
+        "lat": -1.5100,
+        "lon": 36.9500,
+    },
+    "Namanga": {
+        "sub_county": "Kajiado South",
+        "microclimate": "Border town, hot, dry and windy",
+        "coords_str": "-2.5500, 36.7900",
+        "lat": -2.5500,
+        "lon": 36.7900,
+    },
+    "Isinya": {
+        "sub_county": "Kajiado East",
+        "microclimate": "Semi-arid plains, dusty",
+        "coords_str": "-1.6700, 36.8500",
+        "lat": -1.6700,
+        "lon": 36.8500,
+    },
+}
 
 def fetch_live_telemetry(config):
-    try:
-        url = f"https://api.open-meteo.com/v1/forecast?latitude={config['lat']}&longitude={config['lon']}&current=temperature_2m,relative_humidity_2m"
-        response = requests.get(url, timeout=7)
-        response.raise_for_status()
-        payload = response.json()["current"]
-        temp_c = float(payload["temperature_2m"])
-        humidity = float(payload["relative_humidity_2m"])
-    except Exception as e:
-        print(f"WEATHER API CONNECTION FAILED: {str(e)}")
-        temp_c = config["fallback_temp"]
-        humidity = config["fallback_hum"]
-    
-    if "Urban" in config["microclimate"]:
-        particle_index = int(45 + (humidity * 0.15))
-    elif "Arid" in config["microclimate"]:
-        particle_index = int(85 + (temp_c * 0.6))
-    else:
-        particle_index = int(25 + (humidity * 0.08))
-    
-    return {"temperature": round(temp_c, 1), "humidity": int(humidity), "particle_index": particle_index}
+    # Demo telemetry based on location, replace with real API later
+    import random
+    base_temp = 28.0 if "Hot" in config["microclimate"] else 22.0
+    return {
+        "temperature": round(base_temp + random.uniform(-2, 2), 1),
+        "humidity": round(random.uniform(30, 65), 1),
+        "particle_index": round(random.uniform(40, 140), 1),
+    }
 
-def calculate_asthma_risk(telemetry, config):
-    pm = telemetry["particle_index"]
-    temp = telemetry["temperature"]
-    hum = telemetry["humidity"]
-    
-    if pm >= config["particle_threshold_red"] or hum > 85.0 or temp < 14.0:
+def calculate_asthma_risk(metrics, config):
+    temp = metrics["temperature"]
+    hum = metrics["humidity"]
+    particle = metrics["particle_index"]
+    score = 0
+    if particle > 100:
+        score += 2
+    elif particle > 70:
+        score += 1
+    if hum < 35:
+        score += 1
+    if temp > 30:
+        score += 1
+
+    if score >= 3:
         return {
-            "status": "High Risk Notice",
+            "status": "HIGH RISK",
             "hex": "#D32F2F",
-            "precautions": [
-                "Critical environmental triggers detected.",
-                "Keep emergency rescue medication near.",
-                "Minimize outdoor exposure."
-            ]
+            "precautions": ["Stay indoors if possible", "Use inhaler as prescribed", "Avoid dusty areas", "Wear a mask outdoors"],
         }
-    elif pm >= config["particle_threshold_grey"] or hum > 70.0 or temp < 17.0:
+    elif score == 2:
         return {
-            "status": "Moderate Asthma Risk Notice",
-            "hex": "#4A4A4A",
-            "precautions": [
-                "Atmospheric shifting observed.",
-                "Verify your emergency rescue plan.",
-                "Stay well hydrated."
-            ]
+            "status": "MODERATE RISK",
+            "hex": "#F57C00",
+            "precautions": ["Limit outdoor exercise", "Keep inhaler nearby", "Drink water"],
         }
     else:
         return {
-            "status": "Perfect Environmental Conditions",
-            "hex": "#2E7D32",
-            "precautions": [
-                "Metrics are within clean safety bounds.",
-                "Air columns are clear.",
-                "Maintain baseline schedules."
-            ]
+            "status": "LOW RISK",
+            "hex": "#388E3C",
+            "precautions": ["Air quality is okay", "Continue normal activities"],
         }
