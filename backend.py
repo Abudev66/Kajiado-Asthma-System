@@ -1,6 +1,14 @@
 import streamlit as st
 import requests
-from datetime import datetime
+import datetime
+import pandas as pd
+import plotly.express as px
+from zoneinfo import ZoneInfo
+
+st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="wide")
+
+# Auto reload fallback for browser, in case fragment stops
+st.markdown('<meta http-equiv="refresh" content="900">', unsafe_allow_html=True)
 
 # --- 1. GEOGRAPHIC & STRUCTURAL RESIDENTIAL DATA CONFIGURATION ---
 LOCATION_DATA = {
@@ -80,7 +88,6 @@ LOCATION_DATA = {
 
 # --- 2. ACCURATE CLINICAL RISK COMPILATION ---
 def calculate_asthma_risk(temp, hum, config, environment_type="Indoor"):
-    # Target specific thresholds per location
     if temp <= config["temp_red_low"] or temp >= config["temp_red_high"]:
         temp_zone = 2
     elif config["temp_green"][0] <= temp <= config["temp_green"][1]:
@@ -101,18 +108,18 @@ def calculate_asthma_risk(temp, hum, config, environment_type="Indoor"):
         return {
             "status": f"GREEN - PERFECT ({environment_type})",
             "hex": "#2E7D32",
-            "precautions": ["Normal for this area", "Airway stays hydrated", "Low clinical exposure risk"]
+            "precautions": ["Normal parameters", "Airway mucosa stays hydrated", "Low environment exposure risk"]
         }
     if worst == 1:
         return {
             "status": f"YELLOW - CAUTION ({environment_type})",
             "hex": "#F9A825",
-            "precautions": ["Slightly off normal parameters", "Sensitive individuals may experience coughing", "Keep emergency inhaler accessible"]
+            "precautions": ["Slightly off normal parameters", "Sensitive individuals may cough", "Keep rescue inhaler nearby"]
         }
     return {
         "status": f"RED ALERT - CRITICAL ({environment_type})",
         "hex": "#D32F2F",
-        "precautions": ["Severe environmental conditions", "Acute risk of bronchospasm", "Administer medication as prescribed; mitigate exposure"]
+        "precautions": ["Severe conditions detected", "High risk of bronchospasm", "Stay safe, use inhaler as prescribed"]
     }
 
 # --- 3. DUAL ENVIRONMENT TELEMETRY MATRIX ---
@@ -133,55 +140,51 @@ def fetch_live_telemetry(config):
     except Exception:
         base_temp = config["fallback_temp"]
         base_rh = config["fallback_hum"]
-        source = "Fallback Framework"
+        source = "Fallback Data"
 
-    current_hour = datetime.now().hour
+    current_hour = datetime.datetime.now().hour
     profile = config.get("profile", "Standard Baseline")
     
-    # Generate clean outdoor parameters
     outdoor_temp = round(base_temp, 1)
     outdoor_rh = round(base_rh, 1)
     outdoor_particle = round(45 + max(0, 35 - outdoor_rh) * 1.2 + max(0, outdoor_temp - 25) * 1.5, 1)
 
-    # Initialize indoor variables
     indoor_temp = base_temp
     indoor_rh = base_rh
     pm_modifier = 1.0
 
-    # Apply specialized mathematical transformation formulas per microclimate profile
     if profile == "Alkaline Basin/Mabati":
         if current_hour >= 18 or current_hour < 6:
-            adjusted_base_temp = base_temp + 0.8  # Thermal retention from the crust
+            adjusted_base_temp = base_temp + 0.8
             adjusted_base_rh = base_rh - 2.0
-            indoor_temp = adjusted_base_temp - 1.0  # Metallic nighttime thermal radiation
+            indoor_temp = adjusted_base_temp - 1.0
             indoor_rh = min(95.0, adjusted_base_rh + 12.0)
         else:
-            indoor_temp = base_temp + 4.5  # Solar irradiance trap from mabati roofs
+            indoor_temp = base_temp + 4.5
             indoor_rh = max(10.0, base_rh - 15.0)
-        pm_modifier = 1.4  # Aerosolized corrosive fine alkaline trona dust factor
+        pm_modifier = 1.4  
 
     elif profile == "Arid Savanna/Manyatta":
         if current_hour >= 18 or current_hour < 6:
-            adjusted_base_temp = base_temp - 0.7  # Rapid open terrain radiational cooling
+            adjusted_base_temp = base_temp - 0.7
             adjusted_base_rh = base_rh + 2.0
-            indoor_temp = adjusted_base_temp + 1.5  # Biomass mud composition insulation retention
+            indoor_temp = adjusted_base_temp + 1.5
             indoor_rh = min(95.0, adjusted_base_rh + 5.0)
         else:
-            indoor_temp = base_temp - 2.5  # Thatch/Mud roof thermal buffering
+            indoor_temp = base_temp - 2.5
             indoor_rh = base_rh + 5.0
-        # High-exposure evening biomass woodsmoke cooking penalty window
         pm_modifier = 2.5 if (17 <= current_hour <= 21) else 1.2
 
     elif profile == "High-Altitude Urban/Cold":
         indoor_temp = base_temp - 1.5 if (current_hour < 6 or current_hour >= 18) else base_temp
-        indoor_rh = min(100.0, base_rh + 15.0)  # Condensation threshold breach
-        pm_modifier = 1.0  # Spore/mold driven rather than particulate driven
+        indoor_rh = min(100.0, base_rh + 15.0)
+        pm_modifier = 1.0
 
     elif profile == "Semi-Arid Urban/Dusty":
         if 11 <= current_hour <= 16:
-            indoor_temp = base_temp + 3.0  # Brick wall concrete heat retention
+            indoor_temp = base_temp + 3.0
             indoor_rh = max(15.0, base_rh - 10.0)
-        pm_modifier = 1.8  # Aggressive quarry dust and urban vehicle smoke weight
+        pm_modifier = 1.8  
 
     elif profile == "Semi-Arid Rangeland/Biomass":
         indoor_temp = base_temp + 1.0 if (current_hour < 6 or current_hour >= 18) else base_temp - 1.5
@@ -196,3 +199,16 @@ def fetch_live_telemetry(config):
     return {
         "outdoor": {"temperature": outdoor_temp, "humidity": outdoor_rh, "particle_index": outdoor_particle},
         "indoor": {"temperature": indoor_temp, "humidity": indoor_rh, "particle_index": indoor_particle},
+        "source": source
+    }
+
+@st.cache_data(ttl=900, show_spinner=False)
+def get_cached_telemetry(config_dict):
+    return fetch_live_telemetry(config_dict)
+
+# --- 4. STREAMLIT FRONTEND USER INTERFACE ---
+@st.fragment(run_every=900)
+def dashboard():
+    st.markdown("## Kajiado County Regional Asthma Risk System")
+    st.markdown("Real-time decentralized environmental warning system tracking distinct sub-county microclimates.")
+    st.markdown("### Asthma Environmental Alert Zones")
