@@ -9,19 +9,20 @@ LOCATION_DATA = {
         "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
     },
     "Lake Magadi (Kajiado West)": {
-        "sub_county": "Kajiado West", "lat": -1.9012, "lon": 36.2870,
-        "coords_str": "-1.9000°S, 36.2833°E", "microclimate": "Arid Alkaline Rift Basin",
-        "fallback_temp": 34.2, "fallback_hum": 29,
-        "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
-        "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
-    },
-    "Shompole (Kajiado West)": {
-        "sub_county": "Kajiado West", "lat": -2.0031, "lon": 36.0376,
-        "coords_str": "-2.0833°S, 36.1167°E", "microclimate": "Arid Lowland Plains",
-        "fallback_temp": 32.0, "fallback_hum": 36,
-        "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
-        "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
-    },
+    "sub_county": "Kajiado West", "lat": -1.9012, "lon": 36.2870,
+    "coords_str": "-1.9012°S, 36.2870°E", "microclimate": "Arid Alkaline Rift Basin",
+    "fallback_temp": 34.2, "fallback_hum": 29,
+    "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
+    "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
+},
+"Shompole (Kajiado West)": {
+    "sub_county": "Kajiado West", "lat": -2.0031, "lon": 36.0376,
+    "coords_str": "-2.0031°S, 36.0376°E", "microclimate": "Arid Lowland Plains",
+    "fallback_temp": 32.0, "fallback_hum": 36,
+    "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
+    "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
+},
+
     "Mashuru (Kajiado East)": {
         "sub_county": "Kajiado East", "lat": -2.1167, "lon": 37.1500,
         "coords_str": "-2.1167°S, 37.1500°E", "microclimate": "Semi-Arid Bushland",
