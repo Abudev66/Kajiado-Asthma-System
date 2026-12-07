@@ -10,14 +10,14 @@ LOCATION_DATA = {
     },
     "Lake Magadi (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -1.9000, "lon": 36.2833,
-        "coords_str": "-1.9015°S, 36.2885°E", "microclimate": "Arid Alkaline Rift Basin",
+        "coords_str": "-1.9000°S, 36.2833°E", "microclimate": "Arid Alkaline Rift Basin",
         "fallback_temp": 34.2, "fallback_hum": 29,
         "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
         "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
     },
     "Shompole (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -2.0833, "lon": 36.1167,
-        "coords_str": "-2.0725°S, 36.2035°E", "microclimate": "Arid Lowland Plains",
+        "coords_str": "-2.0833°S, 36.1167°E", "microclimate": "Arid Lowland Plains",
         "fallback_temp": 32.0, "fallback_hum": 36,
         "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
         "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
@@ -70,7 +70,6 @@ def calculate_asthma_risk(metrics, config):
     temp = metrics["temperature"]
     hum = metrics["humidity"]
 
-    # Temp zone using THIS location's own range
     if temp <= config["temp_red_low"] or temp >= config["temp_red_high"]:
         temp_zone = 2
     elif config["temp_green"][0] <= temp <= config["temp_green"][1]:
@@ -78,7 +77,6 @@ def calculate_asthma_risk(metrics, config):
     else:
         temp_zone = 1
 
-    # Humidity zone using THIS location's own range
     if hum <= config["hum_red_low"] or hum >= config["hum_red_high"]:
         hum_zone = 2
     elif config["hum_green"][0] <= hum <= config["hum_green"][1]:
@@ -87,3 +85,44 @@ def calculate_asthma_risk(metrics, config):
         hum_zone = 1
 
     worst = max(temp_zone, hum_zone)
+
+    if worst == 0:
+        return {
+            "status": "GREEN - PERFECT",
+            "hex": "#2E7D32",
+            "precautions": ["Normal for this area", "Airway stays hydrated", "Safe for normal outdoor activity"]
+        }
+    if worst == 1:
+        return {
+            "status": "YELLOW - CAUTION",
+            "hex": "#F9A825",
+            "precautions": ["Slightly off normal for this area", "Sensitive people may cough", "Keep inhaler nearby"]
+        }
+    return {
+        "status": "RED ALERT - BREACHED",
+        "hex": "#D32F2F",
+        "precautions": ["Extreme for this area", "High risk of bronchospasm", "Stay indoors if possible, use inhaler as prescribed"]
+    }
+
+def fetch_live_telemetry(config):
+    try:
+        url = "https://api.open-meteo.com/v1/forecast"
+        params = {
+            "latitude": config["lat"],
+            "longitude": config["lon"],
+            "current": "temperature_2m,relative_humidity_2m",
+            "timezone": "Africa/Nairobi"
+        }
+        r = requests.get(url, params=params, timeout=8)
+        r.raise_for_status()
+        current = r.json()["current"]
+        temp = round(float(current["temperature_2m"]), 1)
+        hum = round(float(current["relative_humidity_2m"]), 1)
+        source = "Live"
+    except Exception:
+        temp = config["fallback_temp"]
+        hum = config["fallback_hum"]
+        source = "Fallback"
+
+    particle = round(45 + max(0, 35 - hum) * 1.2 + max(0, temp - 25) * 1.5, 1)
+    return {"temperature": temp, "humidity": hum, "particle_index": particle, "source": source}
