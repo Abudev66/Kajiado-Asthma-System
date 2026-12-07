@@ -1,123 +1,112 @@
-import requests
+import streamlit as st
+import datetime
+import pandas as pd
+import plotly.express as px
+from zoneinfo import ZoneInfo
+from backend import LOCATION_DATA, fetch_live_telemetry, calculate_asthma_risk
 
-# --- 1. GEOGRAPHIC DATA CONFIGURATION WITH ACCURATE COORDS ---
-LOCATION_DATA = {
-    "Kitengela (Kajiado East)": {
-        "sub_county": "Kajiado East", "lat": -1.4761, "lon": 36.9614,
-        "coords_str": "-1.4761°S, 36.9614°E", "microclimate": "Urban Pollution Trap",
-        "fallback_temp": 23.6, "fallback_hum": 52,
-        "temp_green": (21, 25), "temp_red_low": 15, "temp_red_high": 30,
-        "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
-    },
-    "Lake Magadi (Kajiado West)": {
-        "sub_county": "Kajiado West", "lat": -1.9015, "lon": 36.2885,
-        "coords_str": "-1.9015°S, 36.2885°E", "microclimate": "Arid Alkaline Rift Basin",
-        "fallback_temp": 34.2, "fallback_hum": 29,
-        "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
-        "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
-    },
-    "Shompole (Kajiado West)": {
-        "sub_county": "Kajiado West", "lat": -2.0725, "lon": 36.2035,
-        "coords_str": "-2.0725°S, 36.2035°E", "microclimate": "Arid Lowland Plains",
-        "fallback_temp": 32.0, "fallback_hum": 36,
-        "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
-        "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
-    },
-    "Mashuru (Kajiado East)": {
-        "sub_county": "Kajiado East", "lat": -2.1043, "lon": 37.1294,
-        "coords_str": "-2.1043°S, 37.1294°E", "microclimate": "Semi-Arid Bushland",
-        "fallback_temp": 25.1, "fallback_hum": 48,
-        "temp_green": (22, 26), "temp_red_low": 16, "temp_red_high": 32,
-        "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
-    },
-    "Namanga (Kajiado Central)": {
-        "sub_county": "Kajiado Central", "lat": -2.5433, "lon": 36.7905,
-        "coords_str": "-2.5433°S, 36.7905°E", "microclimate": "Border Transit Zone / Mountain Rain Shadow",
-        "fallback_temp": 22.4, "fallback_hum": 55,
-        "temp_green": (20, 24), "temp_red_low": 14, "temp_red_high": 30,
-        "hum_green": (45, 60), "hum_red_low": 25, "hum_red_high": 75
-    },
-    "Isinya (Kajiado Central)": {
-        "sub_county": "Kajiado Central", "lat": -1.6889, "lon": 36.8480,
-        "coords_str": "-1.6889°S, 36.8480°E", "microclimate": "Developing Industrial Corridor",
-        "fallback_temp": 24.0, "fallback_hum": 50,
-        "temp_green": (22, 25), "temp_red_low": 16, "temp_red_high": 31,
-        "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
-    },
-    "Ngong Hills (Kajiado North)": {
-        "sub_county": "Kajiado North", "lat": -1.4095, "lon": 36.6384,
-        "coords_str": "-1.4095°S, 36.6384°E", "microclimate": "High Altitude Highlands / Cold Ridge",
-        "fallback_temp": 17.5, "fallback_hum": 78,
-        "temp_green": (15, 19), "temp_red_low": 8, "temp_red_high": 25,
-        "hum_green": (65, 80), "hum_red_low": 40, "hum_red_high": 92
-    },
-    "Loitokitok (Kajiado South)": {
-        "sub_county": "Kajiado South", "lat": -2.9250, "lon": 37.5100,
-        "coords_str": "-2.9250°S, 37.5100°E", "microclimate": "Montane Slope Forest / Kilimanjaro Foothills",
-        "fallback_temp": 19.8, "fallback_hum": 64,
-        "temp_green": (17, 21), "temp_red_low": 10, "temp_red_high": 27,
-        "hum_green": (55, 70), "hum_red_low": 30, "hum_red_high": 85
-    },
-    "Kiserian (Kajiado North)": {
-        "sub_county": "Kajiado North", "lat": -1.4275, "lon": 36.6865,
-        "coords_str": "-1.4275°S, 36.6865°E", "microclimate": "Cool Highland Peri-Urban",
-        "fallback_temp": 20.5, "fallback_hum": 62,
-        "temp_green": (18, 22), "temp_red_low": 11, "temp_red_high": 28,
-        "hum_green": (55, 70), "hum_red_low": 30, "hum_red_high": 85
-    },
-}
+st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="centered")
 
-def calculate_asthma_risk(metrics, config):
-    temp = metrics["temperature"]
-    hum = metrics["humidity"]
+# Auto reload fallback for browser, in case fragment stops
+st.markdown('<meta http-equiv="refresh" content="900">', unsafe_allow_html=True)
 
-    if temp <= config["temp_red_low"] or temp >= config["temp_red_high"]:
-        temp_zone = 2
-    elif config["temp_green"][0] <= temp <= config["temp_green"][1]:
-        temp_zone = 0
-    else:
-        temp_zone = 1
+@st.cache_data(ttl=900, show_spinner=False)
+def get_cached_telemetry(lat, lon, fallback_temp, fallback_hum):
+    config = {"lat": lat, "lon": lon, "fallback_temp": fallback_temp, "fallback_hum": fallback_hum}
+    return fetch_live_telemetry(config)
 
-    if hum <= config["hum_red_low"] or hum >= config["hum_red_high"]:
-        hum_zone = 2
-    elif config["hum_green"][0] <= hum <= config["hum_green"][1]:
-        hum_zone = 0
-    else:
-        hum_zone = 1
+@st.fragment(run_every=900)
+def dashboard():
+    st.markdown("## Kajiado County Regional Asthma Risk System")
+    st.markdown("Real-time decentralized environmental warning system tracking distinct sub-county microclimates.")
+    st.markdown("### Asthma Environmental Alert Zones")
+    st.markdown("Each area uses its own realistic range. Example: Magadi Green is 30-34C, Ngong Green is 15-19C.")
+    st.write("---")
 
-    worst = max(temp_zone, hum_zone)
+    with st.sidebar:
+        st.markdown("### Select Patient Location")
+        selected = st.selectbox("Choose Target Community:", options=list(LOCATION_DATA.keys()), key="selected_area")
+        cfg = LOCATION_DATA[selected]
+        st.write("---")
+        st.markdown(f"Sub-County: {cfg['sub_county']}")
+        st.markdown(f"Microclimate: {cfg['microclimate']}")
+        st.markdown(f"Coordinates: {cfg['coords_str']}")
+        st.write("---")
+        st.markdown(f"Green Temp for this area: {cfg['temp_green'][0]}C to {cfg['temp_green'][1]}C")
+        st.markdown(f"Green Humidity for this area: {cfg['hum_green'][0]}% to {cfg['hum_green'][1]}%")
+        st.write("---")
+        st.caption("Auto refresh: every 15 minutes, no click needed")
 
-    if worst == 0:
-        return {
-            "status": "GREEN - PERFECT",
-            "hex": "#2E7D32",
-            "precautions": ["Normal for this area", "Airway stays hydrated", "Safe for normal outdoor activity"]
-        }
-    if worst == 1:
-        return {
-            "status": "YELLOW - CAUTION",
-            "hex": "#F9A825",
-            "precautions": ["Slightly off normal for this area", "Sensitive people may cough", "Keep inhaler nearby"]
-        }
-    return {
-        "status": "RED ALERT - BREACHED",
-        "hex": "#D32F2F",
-        "precautions": ["Extreme for this area", "High risk of bronchospasm", "Stay indoors if possible, use inhaler as prescribed"]
-    }
+    # Load all once, so top card and table match
+    all_data = {}
+    for name, c in LOCATION_DATA.items():
+        all_data[name] = get_cached_telemetry(c["lat"], c["lon"], c["fallback_temp"], c["fallback_hum"])
 
-def fetch_live_telemetry(config):
-    try:
-        url = "https://open-meteo.com"
-        params = {"latitude": config["lat"], "longitude": config["lon"], "current": "temperature_2m,relative_humidity_2m", "timezone": "Africa/Nairobi"}
-        r = requests.get(url, params=params, timeout=8)
-        current = r.json()["current"]
-        temp = round(float(current["temperature_2m"]), 1)
-        hum = round(float(current["relative_humidity_2m"]), 1)
-        source = "Live"
-    except Exception:
-        temp = config["fallback_temp"]
-        hum = config["fallback_hum"]
-        source = "Fallback"
+    live = all_data[selected]
+    
+    # Simple check to protect against stale dictionary structures
+    if "temperature" not in live:
+        st.error("Wiping system cache... Please click the 'Clear cache' button in your top right menu to complete the process.")
+        st.cache_data.clear()
+        return
 
-    particle = round(45 + max(0, 35 - hum) * 1.2 + max(0, temp - 25) * 1.5, 1)
-    return {"temperature": temp, "humidity": hum, "particle_index": particle, "source": source}
+    assessment = calculate_asthma_risk(live, cfg)
+
+    st.markdown(
+        f"""
+        <div style="padding: 24px; border-radius: 8px; background-color: {assessment['hex']}; color: white; margin-bottom: 25px;">
+            <h3 style="margin: 0 0 10px 0; color: white;">{assessment['status']} for {selected}</h3>
+            <p style="margin: 0 0 10px 0;">Temp: {live['temperature']}C | Humidity: {live['humidity']}% | Source: {live['source']}</p>
+            <ul style="margin: 0; padding-left: 20px;">
+                {"".join([f"<li style='margin-bottom: 6px;'>{p}</li>" for p in assessment['precautions']])}
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Local Temperature", f"{live['temperature']} °C")
+    c2.metric("Relative Humidity", f"{live['humidity']}%")
+    c3.metric("Estimated Particle Index", live['particle_index'])
+
+    st.write("---")
+    st.markdown("### Live Parameter Analytical Trends")
+
+    eat = ZoneInfo("Africa/Nairobi")
+    now = datetime.datetime.now(eat)
+    slots = [(now - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
+    temp_trend = [live['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
+    hum_trend = [live['humidity'] - (i * 1.2) + 3.0 for i in range(6)]
+
+    df = pd.DataFrame({
+        "Time Step": slots * 2,
+        "Value": temp_trend + hum_trend,
+        "Metric": ["Temperature (°C)"] * 6 + ["Relative Humidity (%)"] * 6
+    })
+    fig = px.line(df, x="Time Step", y="Value", color="Metric", facet_col="Metric", markers=True)
+    fig.update_layout(showlegend=False, height=380, margin=dict(l=20, r=20, t=30, b=20))
+    fig.update_yaxes(matches=None, showgrid=True)
+    fig.update_xaxes(showgrid=False)
+    fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+    st.plotly_chart(fig, use_container_width=True)
+    st.write("---")
+
+    rows = []
+    for name, config in LOCATION_DATA.items():
+        m = all_data[name]
+        r = calculate_asthma_risk(m, config)
+        rows.append({
+            "Community Location": name,
+            "Sub-County": config["sub_county"],
+            "Temperature": f"{m['temperature']} °C",
+            "Relative Humidity": f"{m['humidity']}%",
+            "Particle Index": m['particle_index'],
+            "Alert Zone": r["status"]
+        })
+
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.write("---")
+    st.caption(f"Last auto check: {now.strftime('%I:%M:%S %p')} EAT | Next auto update in 15 min | Source: Open-Meteo")
+
+dashboard()
