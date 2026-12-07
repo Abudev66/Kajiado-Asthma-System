@@ -10,14 +10,14 @@ LOCATION_DATA = {
     },
     "Lake Magadi (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -1.9000, "lon": 36.2833,
-        "coords_str": "-1.9000°S, 36.2833°E", "microclimate": "Arid Alkaline Rift Basin",
+        "coords_str": "-1.9015°S, 36.2885°E", "microclimate": "Arid Alkaline Rift Basin",
         "fallback_temp": 34.2, "fallback_hum": 29,
         "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
         "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
     },
     "Shompole (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -2.0833, "lon": 36.1167,
-        "coords_str": "-2.0167°S, 36.0333°E", "microclimate": "Arid Lowland Plains",
+        "coords_str": "-2.0725°S, 36.2035°E", "microclimate": "Arid Lowland Plains",
         "fallback_temp": 32.0, "fallback_hum": 36,
         "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
         "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
