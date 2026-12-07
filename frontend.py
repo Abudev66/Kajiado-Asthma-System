@@ -10,7 +10,7 @@ st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="wide")
 # Auto reload fallback for browser, in case fragment stops
 st.markdown('<meta http-equiv="refresh" content="900">', unsafe_allow_html=True)
 
-@st.cache_data(ttl=900, show_spinner=False)
+# REMOVED CACHE TO FORCE STREAMLIT TO READ THE NEW BACKEND DICTIONARY KEYS
 def get_cached_telemetry(config_dict):
     return fetch_live_telemetry(config_dict)
 
@@ -38,12 +38,18 @@ def dashboard():
         st.write("---")
         st.caption("Auto refresh: every 15 minutes, no click needed")
 
-    # Pre-load telemetry data across all regions
+    # Pre-load telemetry data across all regions safely
     all_data = {}
     for name, c in LOCATION_DATA.items():
         all_data[name] = get_cached_telemetry(c)
 
     live = all_data[selected]
+    
+    # Safe verification check to ensure data structures are mapped correctly
+    if "outdoor" not in live or "indoor" not in live:
+        st.error("Data structure sync issue. Please click 'Clear cache' in the top-right Streamlit menu or restart the app.")
+        return
+
     out_metrics = live["outdoor"]
     in_metrics = live["indoor"]
 
