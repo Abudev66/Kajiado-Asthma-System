@@ -5,20 +5,19 @@ import plotly.express as px
 from zoneinfo import ZoneInfo
 from backend import LOCATION_DATA, fetch_live_telemetry, calculate_asthma_risk
 
-st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="centered")
+st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="wide")
 
 # Auto reload fallback for browser, in case fragment stops
 st.markdown('<meta http-equiv="refresh" content="900">', unsafe_allow_html=True)
 
 @st.cache_data(ttl=900, show_spinner=False)
 def get_cached_telemetry(config_dict):
-    # Pass the config dictionary down directly to support profile reading
     return fetch_live_telemetry(config_dict)
 
 @st.fragment(run_every=900)
 def dashboard():
     st.markdown("## Kajiado County Regional Asthma Risk System")
-    st.markdown("Real-time decentralized environmental warning system tracking distinct sub-county microclimates.")
+    st.markdown("Real-time environmental warning system tracking distinct sub-county microclimates.")
     st.markdown("### Asthma Environmental Alert Zones")
     st.markdown("Each area uses its own realistic range. Example: Magadi Green is 30-34C, Ngong Green is 15-19C.")
     st.write("---")
@@ -39,31 +38,28 @@ def dashboard():
         st.write("---")
         st.caption("Auto refresh: every 15 minutes, no click needed")
 
-    # Pre-load telemetry data across all regions for matching metrics
+    # Pre-load telemetry data across all regions
     all_data = {}
     for name, c in LOCATION_DATA.items():
         all_data[name] = get_cached_telemetry(c)
 
     live = all_data[selected]
-    
-    # Extract clean outdoor and microclimate indoor metrics from live payload
     out_metrics = live["outdoor"]
     in_metrics = live["indoor"]
-    
-    # Evaluate unique risk calculations based on environment exposure vector
+
     assessment_out = calculate_asthma_risk(out_metrics["temperature"], out_metrics["humidity"], cfg, "Outdoor")
     assessment_in = calculate_asthma_risk(in_metrics["temperature"], in_metrics["humidity"], cfg, "Indoor")
 
-    # --- SIDE-BY-SIDE DUAL ENVIRONMENTAL STATUS CARDS ---
+    # SIDE-BY-SIDE DUAL ENVIRONMENTAL STATUS CARDS
     st.markdown("### 🚨 Active Environment Risk Status")
     col_card_out, col_card_in = st.columns(2)
-    
+
     with col_card_out:
         st.markdown(
             f"""
             <div style="padding: 20px; border-radius: 8px; background-color: {assessment_out['hex']}; color: white; min-height: 220px;">
                 <h4 style="margin: 0 0 10px 0; color: white;">{assessment_out['status']}</h4>
-                <p style="margin: 0 0 10px 0; font-size: 14px;"><b>Outdoor Conditions</b><br>Temp: {out_metrics['temperature']}°C | Hum: {out_metrics['humidity']}%<br>Source: {live['source']}</p>
+                <p style="margin: 0 0 10px 0; font-size: 14px;"><b>Outdoor Ambient Weather</b><br>Temp: {out_metrics['temperature']}°C | Hum: {out_metrics['humidity']}%<br>Source: {live['source']}</p>
                 <ul style="margin: 0; padding-left: 15px; font-size: 13px;">
                     {"".join([f"<li style='margin-bottom: 4px;'>{p}</li>" for p in assessment_out['precautions']])}
                 </ul>
@@ -77,7 +73,7 @@ def dashboard():
             f"""
             <div style="padding: 20px; border-radius: 8px; background-color: {assessment_in['hex']}; color: white; min-height: 220px;">
                 <h4 style="margin: 0 0 10px 0; color: white;">{assessment_in['status']}</h4>
-                <p style="margin: 0 0 10px 0; font-size: 14px;"><b>Indoor Structural Exposure</b><br>Temp: {in_metrics['temperature']}°C | Hum: {in_metrics['humidity']}%<br>Source: Microclimate Matrix</p>
+                <p style="margin: 0 0 10px 0; font-size: 14px;"><b>Indoor Residential Exposure</b><br>Temp: {in_metrics['temperature']}°C | Hum: {in_metrics['humidity']}%<br>Source: Microclimate Matrix</p>
                 <ul style="margin: 0; padding-left: 15px; font-size: 13px;">
                     {"".join([f"<li style='margin-bottom: 4px;'>{p}</li>" for p in assessment_in['precautions']])}
                 </ul>
@@ -88,27 +84,25 @@ def dashboard():
 
     st.write("---")
 
-    # --- SENSOR PARAMETER DELTA COMPARATIVE ANALYTICS ---
+    # SENSOR PARAMETER DELTA COMPARATIVE ANALYTICS
     st.markdown("### 📊 Live Parameter Analytical Trends")
-    
-    # Compute relative metric offsets (Deltas) between environments
+
     t_diff = round(in_metrics["temperature"] - out_metrics["temperature"], 1)
     h_diff = round(in_metrics["humidity"] - out_metrics["humidity"], 1)
     p_diff = round(in_metrics["particle_index"] - out_metrics["particle_index"], 1)
 
     col_m1, col_m2, col_m3 = st.columns(3)
-    col_m1.metric("Local Temperature", f"{in_metrics['temperature']} °C", delta=f"{t_diff} °C vs Outdoor", delta_color="inverse")
-    col_m2.metric("Relative Humidity", f"{in_metrics['humidity']}%", delta=f"{h_diff}% vs Outdoor", delta_color="off")
+    col_m1.metric("Local Temperature (Indoor)", f"{in_metrics['temperature']} °C", delta=f"{t_diff} °C vs Outdoor", delta_color="inverse")
+    col_m2.metric("Relative Humidity (Indoor)", f"{in_metrics['humidity']}%", delta=f"{h_diff}% vs Outdoor", delta_color="off")
     col_m3.metric("Estimated Particle Index", in_metrics['particle_index'], delta=f"{p_diff} vs Outdoor", delta_color="inverse")
 
     st.write("---")
-    st.markdown("### 📈 24-Hour Parameter Variance Distribution")
+    st.markdown("### 📈 24-Hour Metric Variance Distribution (Indoor Exposure)")
 
     eat = ZoneInfo("Africa/Nairobi")
     now = datetime.datetime.now(eat)
     slots = [(now - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
-    
-    # Chart indoor trajectories cleanly
+
     temp_trend = [in_metrics['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
     hum_trend = [in_metrics['humidity'] - (i * 1.2) + 3.0 for i in range(6)]
 
@@ -125,7 +119,7 @@ def dashboard():
     st.plotly_chart(fig, use_container_width=True)
     st.write("---")
 
-    # --- CROSS-COUNTY REGIONAL MONITORING LOG ---
+    # CROSS-COUNTY REGIONAL MONITORING LOG
     st.markdown("### 🗺️ Cross-County Regional Overview (Indoor Tracker)")
     rows = []
     for name, config in LOCATION_DATA.items():
@@ -142,6 +136,6 @@ def dashboard():
 
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
     st.write("---")
-    st.caption(f"Last auto check: {now.strftime('%I('%M:%S %p')} EAT | Next auto update in 15 min | Source: Open-Meteo Framework")
+    st.caption(f"Last auto check: {now.strftime('%I:%M:%S %p')} EAT | Next auto update in 15 min | Source: Open-Meteo Framework")
 
 dashboard()
