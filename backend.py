@@ -17,7 +17,7 @@ LOCATION_DATA = {
     },
     "Shompole (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -2.0833, "lon": 36.1167,
-        "coords_str": "-2.0833°S, 36.1167°E", "microclimate": "Arid Lowland Plains",
+        "coords_str": "-2.0167°S, 36.0333°E", "microclimate": "Arid Lowland Plains",
         "fallback_temp": 32.0, "fallback_hum": 36,
         "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
         "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
