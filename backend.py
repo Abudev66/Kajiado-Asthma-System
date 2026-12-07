@@ -1,12 +1,10 @@
 import requests
-import datetime
 
-# --- 1. GEOGRAPHIC & STRUCTURAL RESIDENTIAL DATA CONFIGURATION ---
+# --- 1. GEOGRAPHIC DATA CONFIGURATION WITH ACCURATE COORDS ---
 LOCATION_DATA = {
     "Kitengela (Kajiado East)": {
         "sub_county": "Kajiado East", "lat": -1.4761, "lon": 36.9614,
         "coords_str": "-1.4761°S, 36.9614°E", "microclimate": "Urban Pollution Trap",
-        "profile": "Semi-Arid Urban/Dusty", "housing_desc": "Concrete / Mabati Commercial Blocks",
         "fallback_temp": 23.6, "fallback_hum": 52,
         "temp_green": (21, 25), "temp_red_low": 15, "temp_red_high": 30,
         "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
@@ -14,7 +12,6 @@ LOCATION_DATA = {
     "Lake Magadi (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -1.9015, "lon": 36.2885,
         "coords_str": "-1.9015°S, 36.2885°E", "microclimate": "Arid Alkaline Rift Basin",
-        "profile": "Alkaline Basin/Mabati", "housing_desc": "Magadi Town Concrete / Mabati Estates",
         "fallback_temp": 34.2, "fallback_hum": 29,
         "temp_green": (30, 34), "temp_red_low": 24, "temp_red_high": 39,
         "hum_green": (25, 40), "hum_red_low": 12, "hum_red_high": 55
@@ -22,7 +19,6 @@ LOCATION_DATA = {
     "Shompole (Kajiado West)": {
         "sub_county": "Kajiado West", "lat": -2.0725, "lon": 36.2035,
         "coords_str": "-2.0725°S, 36.2035°E", "microclimate": "Arid Lowland Plains",
-        "profile": "Arid Savanna/Manyatta", "housing_desc": "Traditional Mud / Thatch Manyatta Settlements",
         "fallback_temp": 32.0, "fallback_hum": 36,
         "temp_green": (28, 32), "temp_red_low": 22, "temp_red_high": 38,
         "hum_green": (30, 45), "hum_red_low": 15, "hum_red_high": 60
@@ -30,7 +26,6 @@ LOCATION_DATA = {
     "Mashuru (Kajiado East)": {
         "sub_county": "Kajiado East", "lat": -2.1043, "lon": 37.1294,
         "coords_str": "-2.1043°S, 37.1294°E", "microclimate": "Semi-Arid Bushland",
-        "profile": "Semi-Arid Rangeland/Biomass", "housing_desc": "Mixed Structural (Semi-Permanent / Traditional)",
         "fallback_temp": 25.1, "fallback_hum": 48,
         "temp_green": (22, 26), "temp_red_low": 16, "temp_red_high": 32,
         "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
@@ -38,7 +33,6 @@ LOCATION_DATA = {
     "Namanga (Kajiado Central)": {
         "sub_county": "Kajiado Central", "lat": -2.5433, "lon": 36.7905,
         "coords_str": "-2.5433°S, 36.7905°E", "microclimate": "Border Transit Zone / Mountain Rain Shadow",
-        "profile": "Semi-Arid Rangeland/Biomass", "housing_desc": "Mixed Iron Sheet & Brick Structures",
         "fallback_temp": 22.4, "fallback_hum": 55,
         "temp_green": (20, 24), "temp_red_low": 14, "temp_red_high": 30,
         "hum_green": (45, 60), "hum_red_low": 25, "hum_red_high": 75
@@ -46,7 +40,6 @@ LOCATION_DATA = {
     "Isinya (Kajiado Central)": {
         "sub_county": "Kajiado Central", "lat": -1.6889, "lon": 36.8480,
         "coords_str": "-1.6889°S, 36.8480°E", "microclimate": "Developing Industrial Corridor",
-        "profile": "Semi-Arid Urban/Dusty", "housing_desc": "Stone / Iron Residential Blocks",
         "fallback_temp": 24.0, "fallback_hum": 50,
         "temp_green": (22, 25), "temp_red_low": 16, "temp_red_high": 31,
         "hum_green": (40, 55), "hum_red_low": 25, "hum_red_high": 70
@@ -54,7 +47,6 @@ LOCATION_DATA = {
     "Ngong Hills (Kajiado North)": {
         "sub_county": "Kajiado North", "lat": -1.4095, "lon": 36.6384,
         "coords_str": "-1.4095°S, 36.6384°E", "microclimate": "High Altitude Highlands / Cold Ridge",
-        "profile": "High-Altitude Urban/Cold", "housing_desc": "Stone Masonry Homes with Masonry Walls",
         "fallback_temp": 17.5, "fallback_hum": 78,
         "temp_green": (15, 19), "temp_red_low": 8, "temp_red_high": 25,
         "hum_green": (65, 80), "hum_red_low": 40, "hum_red_high": 92
@@ -62,7 +54,6 @@ LOCATION_DATA = {
     "Loitokitok (Kajiado South)": {
         "sub_county": "Kajiado South", "lat": -2.9250, "lon": 37.5100,
         "coords_str": "-2.9250°S, 37.5100°E", "microclimate": "Montane Slope Forest / Kilimanjaro Foothills",
-        "profile": "High-Altitude Urban/Cold", "housing_desc": "Timber & Concrete Framed Structures",
         "fallback_temp": 19.8, "fallback_hum": 64,
         "temp_green": (17, 21), "temp_red_low": 10, "temp_red_high": 27,
         "hum_green": (55, 70), "hum_red_low": 30, "hum_red_high": 85
@@ -70,15 +61,16 @@ LOCATION_DATA = {
     "Kiserian (Kajiado North)": {
         "sub_county": "Kajiado North", "lat": -1.4275, "lon": 36.6865,
         "coords_str": "-1.4275°S, 36.6865°E", "microclimate": "Cool Highland Peri-Urban",
-        "profile": "High-Altitude Urban/Cold", "housing_desc": "Stone / Concrete Tiled-Roof Residential",
         "fallback_temp": 20.5, "fallback_hum": 62,
         "temp_green": (18, 22), "temp_red_low": 11, "temp_red_high": 28,
         "hum_green": (55, 70), "hum_red_low": 30, "hum_red_high": 85
     },
 }
 
-# --- 2. ACCURATE CLINICAL RISK COMPILATION ---
-def calculate_asthma_risk(temp, hum, config, environment_type="Indoor"):
+def calculate_asthma_risk(metrics, config):
+    temp = metrics["temperature"]
+    hum = metrics["humidity"]
+
     if temp <= config["temp_red_low"] or temp >= config["temp_red_high"]:
         temp_zone = 2
     elif config["temp_green"][0] <= temp <= config["temp_green"][1]:
@@ -97,98 +89,35 @@ def calculate_asthma_risk(temp, hum, config, environment_type="Indoor"):
 
     if worst == 0:
         return {
-            "status": f"GREEN - PERFECT ({environment_type})",
+            "status": "GREEN - PERFECT",
             "hex": "#2E7D32",
-            "precautions": ["Normal parameters", "Airway mucosa stays hydrated", "Low environment exposure risk"]
+            "precautions": ["Normal for this area", "Airway stays hydrated", "Safe for normal outdoor activity"]
         }
     if worst == 1:
         return {
-            "status": f"YELLOW - CAUTION ({environment_type})",
+            "status": "YELLOW - CAUTION",
             "hex": "#F9A825",
-            "precautions": ["Slightly off normal parameters", "Sensitive individuals may cough", "Keep rescue inhaler nearby"]
+            "precautions": ["Slightly off normal for this area", "Sensitive people may cough", "Keep inhaler nearby"]
         }
     return {
-        "status": f"RED ALERT - CRITICAL ({environment_type})",
+        "status": "RED ALERT - BREACHED",
         "hex": "#D32F2F",
-        "precautions": ["Severe conditions detected", "High risk of bronchospasm", "Stay safe, use inhaler as prescribed"]
+        "precautions": ["Extreme for this area", "High risk of bronchospasm", "Stay indoors if possible, use inhaler as prescribed"]
     }
 
-# --- 3. DUAL ENVIRONMENT TELEMETRY MATRIX ---
 def fetch_live_telemetry(config):
     try:
         url = "https://open-meteo.com"
-        params = {
-            "latitude": config["lat"], 
-            "longitude": config["lon"], 
-            "current": "temperature_2m,relative_humidity_2m", 
-            "timezone": "Africa/Nairobi"
-        }
+        params = {"latitude": config["lat"], "longitude": config["lon"], "current": "temperature_2m,relative_humidity_2m", "timezone": "Africa/Nairobi"}
         r = requests.get(url, params=params, timeout=8)
         current = r.json()["current"]
-        base_temp = float(current["temperature_2m"])
-        base_rh = float(current["relative_humidity_2m"])
-        source = "Live API"
+        temp = round(float(current["temperature_2m"]), 1)
+        hum = round(float(current["relative_humidity_2m"]), 1)
+        source = "Live"
     except Exception:
-        base_temp = config["fallback_temp"]
-        base_rh = config["fallback_hum"]
-        source = "Fallback Data"
+        temp = config["fallback_temp"]
+        hum = config["fallback_hum"]
+        source = "Fallback"
 
-    current_hour = datetime.datetime.now().hour
-    profile = config.get("profile", "Standard Baseline")
-    
-    outdoor_temp = round(base_temp, 1)
-    outdoor_rh = round(base_rh, 1)
-    outdoor_particle = round(45 + max(0, 35 - outdoor_rh) * 1.2 + max(0, outdoor_temp - 25) * 1.5, 1)
-
-    indoor_temp = base_temp
-    indoor_rh = base_rh
-    pm_modifier = 1.0
-
-    if profile == "Alkaline Basin/Mabati":
-        if current_hour >= 18 or current_hour < 6:
-            adjusted_base_temp = base_temp + 0.8
-            adjusted_base_rh = base_rh - 2.0
-            indoor_temp = adjusted_base_temp - 1.0
-            indoor_rh = min(95.0, adjusted_base_rh + 12.0)
-        else:
-            indoor_temp = base_temp + 4.5
-            indoor_rh = max(10.0, base_rh - 15.0)
-        pm_modifier = 1.4  
-
-    elif profile == "Arid Savanna/Manyatta":
-        if current_hour >= 18 or current_hour < 6:
-            adjusted_base_temp = base_temp - 0.7
-            adjusted_base_rh = base_rh + 2.0
-            indoor_temp = adjusted_base_temp + 1.5
-            indoor_rh = min(95.0, adjusted_base_rh + 5.0)
-        else:
-            indoor_temp = base_temp - 2.5
-            indoor_rh = base_rh + 5.0
-        pm_modifier = 2.5 if (17 <= current_hour <= 21) else 1.2
-
-    elif profile == "High-Altitude Urban/Cold":
-        indoor_temp = base_temp - 1.5 if (current_hour < 6 or current_hour >= 18) else base_temp
-        indoor_rh = min(100.0, base_rh + 15.0)
-        pm_modifier = 1.0
-
-    elif profile == "Semi-Arid Urban/Dusty":
-        if 11 <= current_hour <= 16:
-            indoor_temp = base_temp + 3.0
-            indoor_rh = max(15.0, base_rh - 10.0)
-        pm_modifier = 1.8  
-
-    elif profile == "Semi-Arid Rangeland/Biomass":
-        indoor_temp = base_temp + 1.0 if (current_hour < 6 or current_hour >= 18) else base_temp - 1.5
-        indoor_rh = base_rh + 5.0
-        pm_modifier = 2.0 if (17 <= current_hour <= 21) else 1.3
-
-    indoor_temp = round(indoor_temp, 1)
-    indoor_rh = round(indoor_rh, 1)
-    calculated_indoor_particle = 45 + max(0, 35 - indoor_rh) * 1.2 + max(0, indoor_temp - 25) * 1.5
-    indoor_particle = round(calculated_indoor_particle * pm_modifier, 1)
-
-    return {
-        "outdoor": {"temperature": outdoor_temp, "humidity": outdoor_rh, "particle_index": outdoor_particle},
-        "indoor": {"temperature": indoor_temp, "humidity": indoor_rh, "particle_index": indoor_particle},
-        "source": source
-    }
+    particle = round(45 + max(0, 35 - hum) * 1.2 + max(0, temp - 25) * 1.5, 1)
+    return {"temperature": temp, "humidity": hum, "particle_index": particle, "source": source}
