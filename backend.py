@@ -1,14 +1,5 @@
-import streamlit as st
 import requests
 import datetime
-import pandas as pd
-import plotly.express as px
-from zoneinfo import ZoneInfo
-
-st.set_page_config(page_title="Kajiado Asthma Risk Dashboard", layout="wide")
-
-# Auto reload fallback for browser, in case fragment stops
-st.markdown('<meta http-equiv="refresh" content="900">', unsafe_allow_html=True)
 
 # --- 1. GEOGRAPHIC & STRUCTURAL RESIDENTIAL DATA CONFIGURATION ---
 LOCATION_DATA = {
@@ -201,14 +192,3 @@ def fetch_live_telemetry(config):
         "indoor": {"temperature": indoor_temp, "humidity": indoor_rh, "particle_index": indoor_particle},
         "source": source
     }
-
-@st.cache_data(ttl=900, show_spinner=False)
-def get_cached_telemetry(config_dict):
-    return fetch_live_telemetry(config_dict)
-
-# --- 4. STREAMLIT FRONTEND USER INTERFACE ---
-@st.fragment(run_every=900)
-def dashboard():
-    st.markdown("## Kajiado County Regional Asthma Risk System")
-    st.markdown("Real-time decentralized environmental warning system tracking distinct sub-county microclimates.")
-    st.markdown("### Asthma Environmental Alert Zones")
