@@ -66,7 +66,7 @@ LOCATION_DATA = {
     },
     "Olokurto (Narok North)": {
         "county": "Narok", "sub_county": "Narok North",
-        "lat": -0.8167, "lon": 35.7500, "coords_str": "-0.8167°S, 35.7500°E",
+        "lat": 0.5841, "lon": 35.8959, "coords_str": "-0.5841°S, 35.8959°E",
         "microclimate": "Upper Mau Escarpment / Cold & Very Damp", "fallback_temp": 13.5, "fallback_hum": 82,
         "temp_green": (12, 16), "temp_red_low": 6, "temp_red_high": 22,
         "hum_green": (70, 85), "hum_red_low": 45, "hum_red_high": 94
@@ -108,14 +108,14 @@ LOCATION_DATA = {
     },
     "Suswa (Narok East)": {
         "county": "Narok", "sub_county": "Narok East",
-        "lat": -1.1500, "lon": 36.3333, "coords_str": "-1.1500°S, 36.3333°E",
+        "lat": -1.0495, "lon": 36.3335, "coords_str": "-1.0495°S, 36.3335°E",
         "microclimate": "Rift Valley Floor / Dry Daytime & Cold Nights", "fallback_temp": 26.5, "fallback_hum": 38,
         "temp_green": (23, 27), "temp_red_low": 14, "temp_red_high": 33,
         "hum_green": (35, 50), "hum_red_low": 20, "hum_red_high": 68
     },
     "Mosiro (Narok East)": {
         "county": "Narok", "sub_county": "Narok East",
-        "lat": -1.4833, "lon": 36.1167, "coords_str": "-1.4833°S, 36.1167°E",
+        "lat": -0.9680, "lon": 36.1292, "coords_str": "-0.9680°S, 36.1292°E",
         "microclimate": "Arid Rift Basin / High Dust & Dry Air", "fallback_temp": 30.8, "fallback_hum": 32,
         "temp_green": (27, 31), "temp_red_low": 20, "temp_red_high": 37,
         "hum_green": (28, 43), "hum_red_low": 15, "hum_red_high": 60
@@ -129,7 +129,7 @@ LOCATION_DATA = {
     },
     "Sekenani (Narok West)": {
         "county": "Narok", "sub_county": "Narok West",
-        "lat": -1.5167, "lon": 35.3333, "coords_str": "-1.5167°S, 35.3333°E",
+        "lat": -1.5210, "lon": 35.3374, "coords_str": "-1.5210°S, 35.3374°E",
         "microclimate": "Mara Savannah Plains / Wide Diurnal Swing", "fallback_temp": 25.2, "fallback_hum": 46,
         "temp_green": (22, 26), "temp_red_low": 14, "temp_red_high": 32,
         "hum_green": (40, 55), "hum_red_low": 22, "hum_red_high": 72
