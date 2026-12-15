@@ -18,7 +18,12 @@ def get_cached_telemetry(lat, lon, fallback_temp, fallback_hum):
     return fetch_live_telemetry(config)
 
 def render_county_panel(county_name, county_locations, all_data, now):
-    st.markdown(f"### {county_name} County")
+    # Header colour so you can tell sides apart at a glance
+    header_color = "#1a6b3c" if county_name == "Kajiado" else "#8a5a00"
+    st.markdown(
+        f"<div style='background:{header_color}; padding:10px 14px; border-radius:8px; color:white;'><h3 style='margin:0; color:white;'>{county_name} County</h3></div>",
+        unsafe_allow_html=True,
+    )
     selected = st.selectbox(
         f"Choose {county_name} Community:",
         options=list(county_locations.keys()),
@@ -30,10 +35,10 @@ def render_county_panel(county_name, county_locations, all_data, now):
     h_low, h_high = cfg["hum_green"]
 
     st.caption(
-        f"*Sub-County:* {cfg['sub_county']} | *Microclimate:* {cfg['microclimate']}  \n"
-        f"*Coordinates:* {cfg['coords_str']} | "
-        f"*Green Temp:* {t_low}°C–{t_high}°C | "
-        f"*Green Humidity:* {h_low}%–{h_high}%"
+        f"**Sub-County:** {cfg['sub_county']} | **Microclimate:** {cfg['microclimate']}  \n"
+        f"**Coordinates:** {cfg['coords_str']} | "
+        f"**Green Temp:** {t_low}°C–{t_high}°C | "
+        f"**Green Humidity:** {h_low}%–{h_high}%"
     )
 
     live = all_data[selected]
@@ -100,6 +105,7 @@ def dashboard():
     for name, c in LOCATION_DATA.items():
         all_data[name] = get_cached_telemetry(c["lat"], c["lon"], c["fallback_temp"], c["fallback_hum"])
 
+    # FIXED LAYOUT: Kajiado ALWAYS LEFT, Narok ALWAYS RIGHT
     kajiado_locations = {k: v for k, v in LOCATION_DATA.items() if v.get("county") == "Kajiado"}
     narok_locations = {k: v for k, v in LOCATION_DATA.items() if v.get("county") == "Narok"}
 
@@ -109,9 +115,11 @@ def dashboard():
     left_col, right_col = st.columns(2, gap="large")
 
     with left_col:
+        # LEFT = KAJIADO
         render_county_panel("Kajiado", kajiado_locations, all_data, now)
 
     with right_col:
+        # RIGHT = NAROK
         render_county_panel("Narok", narok_locations, all_data, now)
 
     st.write("---")
