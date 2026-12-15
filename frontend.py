@@ -6,8 +6,7 @@ import plotly.express as px
 from zoneinfo import ZoneInfo
 import streamlit as st
 
-# Fixes: ModuleNotFoundError: No module named 'backend' on Streamlit Cloud
-sys.path.insert(0, os.path.dirname(os.path.abspath(_file_)))
+sys.path.insert(0, os.getcwd())
 from backend import LOCATION_DATA, fetch_live_telemetry, calculate_asthma_risk
 
 st.set_page_config(page_title="South Rift Asthma Risk Dashboard", layout="wide")
@@ -27,18 +26,19 @@ def render_county_panel(county_name, county_locations, all_data, now):
     )
     cfg = county_locations[selected]
 
-    # Microclimate & Green Baseline info
+    t_low, t_high = cfg["temp_green"]
+    h_low, h_high = cfg["hum_green"]
+
     st.caption(
         f"*Sub-County:* {cfg['sub_county']} | *Microclimate:* {cfg['microclimate']}  \n"
         f"*Coordinates:* {cfg['coords_str']} | "
-        f"*Green Temp:* {cfg['temp_green'][0]}°C–{cfg['temp_green'][1]}°C | "
-        f"*Green Humidity:* {cfg['hum_green'][0]}%–{cfg['hum_green'][1]}%"
+        f"*Green Temp:* {t_low}°C–{t_high}°C | "
+        f"*Green Humidity:* {h_low}%–{h_high}%"
     )
 
     live = all_data[selected]
     assessment = calculate_asthma_risk(live, cfg)
 
-    # Alert Zone Banner
     st.markdown(
         f"""
         <div style="padding: 20px; border-radius: 8px; background-color: {assessment['hex']}; color: white; margin-bottom: 20px;">
@@ -52,13 +52,11 @@ def render_county_panel(county_name, county_locations, all_data, now):
         unsafe_allow_html=True,
     )
 
-    # 3 Live Metrics
     c1, c2, c3 = st.columns(3)
     c1.metric("Local Temp", f"{live['temperature']} °C")
     c2.metric("Humidity", f"{live['humidity']}%")
     c3.metric("Particle Index", live['particle_index'])
 
-    # Analytical Trend Chart
     slots = [(now - datetime.timedelta(hours=i)).strftime("%I:%M %p") for i in range(5, -1, -1)]
     temp_trend = [live['temperature'] + (i * 0.3) - 0.9 for i in range(6)]
     hum_trend = [live['humidity'] - (i * 1.2) + 3.0 for i in range(6)]
@@ -74,13 +72,13 @@ def render_county_panel(county_name, county_locations, all_data, now):
     fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
     st.plotly_chart(fig, use_container_width=True, key=f"chart_{county_name.lower()}")
 
-    # County Summary Table
     rows = []
     for name, config in county_locations.items():
         m = all_data[name]
         r = calculate_asthma_risk(m, config)
+        comm_name = name.split(" (")[0]
         rows.append({
-            "Community": name.split(" (")[0],
+            "Community": comm_name,
             "Sub-County": config["sub_county"],
             "Temp": f"{m['temperature']}°C",
             "Humidity": f"{m['humidity']}%",
@@ -98,7 +96,6 @@ def dashboard():
     )
     st.write("---")
 
-    # Fetch live telemetry for all locations once
     all_data = {}
     for name, c in LOCATION_DATA.items():
         all_data[name] = get_cached_telemetry(c["lat"], c["lon"], c["fallback_temp"], c["fallback_hum"])
@@ -109,7 +106,6 @@ def dashboard():
     eat = ZoneInfo("Africa/Nairobi")
     now = datetime.datetime.now(eat)
 
-    # Split Layout: Kajiado on the Left, Narok on the Right
     left_col, right_col = st.columns(2, gap="large")
 
     with left_col:
