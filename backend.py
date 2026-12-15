@@ -176,7 +176,7 @@ def calculate_asthma_risk(metrics, config):
 
 def fetch_live_telemetry(config):
     try:
-        url = "https://open-meteo.com"
+        url = "https://api.open-meteo.com/v1/forecast"
         params = {
             "latitude": config["lat"],
             "longitude": config["lon"],
@@ -189,3 +189,22 @@ def fetch_live_telemetry(config):
         temp = round(float(current["temperature_2m"]), 1)
         hum = round(float(current["relative_humidity_2m"]), 1)
         source = "Live"
+    except Exception:
+        temp = config["fallback_temp"]
+        hum = config["fallback_hum"]
+        source = "Fallback"
+
+    # Simple particle proxy: dry + hot = more dust
+    if hum < 35:
+        particle_index = "High - Dusty"
+    elif hum < 55:
+        particle_index = "Moderate"
+    else:
+        particle_index = "Low - Damp"
+
+    return {
+        "temperature": temp,
+        "humidity": hum,
+        "source": source,
+        "particle_index": particle_index
+    }
