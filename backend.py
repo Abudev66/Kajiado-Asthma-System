@@ -66,7 +66,7 @@ LOCATION_DATA = {
     },
     "Olokurto (Narok North)": {
         "county": "Narok", "sub_county": "Narok North",
-        "lat": -0.5841, "lon": 35.8959, "coords_str": "-0.5841°S, 35.8959°E",
+        "lat": -0.59164, "lon": 35.83710, "coords_str": "0.5916°S, 35.8371°E",
         "microclimate": "Upper Mau Escarpment / Cold & Very Damp", "fallback_temp": 13.5, "fallback_hum": 82,
         "temp_green": (12, 16), "temp_red_low": 6, "temp_red_high": 22,
         "hum_green": (70, 85), "hum_red_low": 45, "hum_red_high": 94
